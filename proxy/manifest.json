@@ -28,8 +28,8 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#000000",
+  "theme_color": "#1c2026",
+  "background_color": "#1c2026",
   "categories": [
     "entertainment",
     "navigation",

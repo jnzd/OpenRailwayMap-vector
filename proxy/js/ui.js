@@ -1,23 +1,14 @@
-const searchBackdrop = document.getElementById('search-backdrop');
-const searchFacilitiesTab = document.getElementById('search-facilities-tab');
-const searchMilestonesTab = document.getElementById('search-milestones-tab');
-const searchFacilitiesForm = document.getElementById('search-facilities-form');
-const searchMilestonesForm = document.getElementById('search-milestones-form');
-const searchFacilityTermField = document.getElementById('facility-term');
-const searchMilestoneRefField = document.getElementById('milestone-ref');
-const searchResults = document.getElementById('search-results');
 const configurationBackdrop = document.getElementById('configuration-backdrop');
-const configureGeneralTab = document.getElementById('configure-general');
-const configureStandardTab = document.getElementById('configure-standard');
-const configureGeneralBody = document.getElementById('configure-general-body');
-const configureStandardBody = document.getElementById('configure-standard-body');
 const backgroundSaturationControl = document.getElementById('backgroundSaturation');
+const backgroundSaturationValue = document.getElementById('backgroundSaturationValue');
 const backgroundOpacityControl = document.getElementById('backgroundOpacity');
+const backgroundOpacityValue = document.getElementById('backgroundOpacityValue');
+const backgroundDarkInvertControl = document.getElementById('backgroundDarkInvert');
+const backgroundPresetSelect = document.getElementById('backgroundPresetSelect');
 const backgroundTypeRasterControl = document.getElementById('backgroundTypeRaster');
 const backgroundTypeVectorControl = document.getElementById('backgroundTypeVector');
 const backgroundUrlControl = document.getElementById('backgroundUrl');
-const backgroundHillShadeDisabledControl = document.getElementById('backgroundHillShadeDisabled');
-const backgroundHillShadeEnabledControl = document.getElementById('backgroundHillShadeEnabled');
+const backgroundHillShadeControl = document.getElementById('backgroundHillShade');
 const stationLabelNameControl = document.getElementById('stationLabelName');
 const stationLabelReferenceControl = document.getElementById('stationLabelReference');
 const themeSystemControl = document.getElementById('themeSystem');
@@ -29,18 +20,149 @@ const historicalInfrastructureOpenStreetMapControl = document.getElementById('hi
 const futureInfrastructureNoneControl = document.getElementById('futureInfrastructureNone');
 const futureInfrastructureConstructionControl = document.getElementById('futureInfrastructureConstruction');
 const futureInfrastructureConstructionProposedControl = document.getElementById('futureInfrastructureConstructionProposed');
-const editorIDControl =  document.getElementById('editorID');
-const editorJOSMControl =  document.getElementById('editorJOSM');
-const localizationDisabledControl =  document.getElementById('localizationDisabled');
-const localizationAutomaticControl =  document.getElementById('localizationAutomatic');
-const localizationCustomControl =  document.getElementById('localizationCustom');
-const localizationCustomLanguageControl =  document.getElementById('localizationCustomLanguage');
-const diagnosticsDisabledControl =  document.getElementById('diagnosticsDisabled');
-const diagnosticsEnabledControl =  document.getElementById('diagnosticsEnabled');
+const editorIDControl = document.getElementById('editorID');
+const editorJOSMControl = document.getElementById('editorJOSM');
+const localizationDisabledControl = document.getElementById('localizationDisabled');
+const localizationAutomaticControl = document.getElementById('localizationAutomatic');
+const localizationCustomControl = document.getElementById('localizationCustom');
+const localizationCustomLanguageControl = document.getElementById('localizationCustomLanguage');
+const diagnosticsEnabledControl = document.getElementById('diagnosticsEnabled');
 const backgroundMapContainer = document.getElementById('background-map');
 const newsBackdrop = document.getElementById('news-backdrop');
 const newsContent = document.getElementById('news-content');
 const aboutBackdrop = document.getElementById('about-backdrop');
+const themeColorMeta = document.getElementById('theme-color-meta');
+const uiToast = document.getElementById('ui-toast');
+const mapContainer = document.getElementById('map-container');
+const ormOverlayRoot = document.getElementById('orm-overlay-root');
+const ormSheetBackdrop = document.getElementById('orm-sheet-backdrop');
+
+const isMobileViewport = () => window.innerWidth < 768;
+
+function syncSheetBackdrop() {
+  if (!ormSheetBackdrop) {
+    return;
+  }
+  const hasMobileOverlay = isMobileViewport() && Boolean(
+    (typeof legendControl !== 'undefined' && legendControl.isLegendShown()) ||
+    (typeof styleControl !== 'undefined' && styleControl.isAnyMenuOpen()) ||
+    (typeof searchControl !== 'undefined' && searchControl.isExpanded()) ||
+    (typeof dateControl !== 'undefined' && dateControl.isMobileExpanded())
+  );
+  ormSheetBackdrop.classList.toggle('show', hasMobileOverlay);
+  ormSheetBackdrop.setAttribute('aria-hidden', String(!hasMobileOverlay));
+}
+
+function closeAllOverlays(except = null) {
+  if (except !== 'search' && typeof searchControl !== 'undefined') {
+    searchControl.collapse();
+  }
+  if (except !== 'style' && typeof styleControl !== 'undefined') {
+    styleControl.closeAllMenus();
+  }
+  if (except !== 'legend' && typeof legendControl !== 'undefined') {
+    legendControl.hideLegend();
+  }
+  if (except !== 'timeline' && typeof dateControl !== 'undefined') {
+    dateControl.collapseMobile();
+  }
+  syncSheetBackdrop();
+}
+
+if (ormSheetBackdrop) {
+  ormSheetBackdrop.onclick = () => closeAllOverlays();
+}
+
+window.addEventListener('resize', () => {
+  if (typeof styleControl !== 'undefined') {
+    styleControl.repositionOpenMenu();
+  }
+  if (!isMobileViewport() && typeof dateControl !== 'undefined') {
+    dateControl.collapseMobile();
+  }
+  syncSheetBackdrop();
+});
+
+let toastTimer = null;
+function showToast(message) {
+  if (!uiToast) {
+    return;
+  }
+  uiToast.innerText = message;
+  uiToast.classList.add('show');
+  if (toastTimer) {
+    clearTimeout(toastTimer);
+  }
+  toastTimer = setTimeout(() => {
+    uiToast.classList.remove('show');
+  }, 2400);
+}
+
+let activeModalTrigger = null;
+let activeModalElement = null;
+
+function getFocusableElements(container) {
+  return [...container.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  )].filter(el => el.offsetParent !== null);
+}
+
+function openModal(backdrop, focusTarget) {
+  closeAllOverlays();
+  if (activeModalElement && activeModalElement !== backdrop) {
+    closeModal(activeModalElement, false);
+  }
+  if (!activeModalElement) {
+    activeModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+  activeModalElement = backdrop;
+  backdrop.style.display = 'block';
+  backdrop.setAttribute('aria-hidden', 'false');
+
+  const target = focusTarget || getFocusableElements(backdrop)[0] || backdrop;
+  if (target && typeof target.focus === 'function') {
+    target.focus();
+  }
+}
+
+function closeModal(backdrop, restoreFocus = true) {
+  if (backdrop.style.display !== 'block') {
+    return;
+  }
+  backdrop.style.display = 'none';
+  backdrop.setAttribute('aria-hidden', 'true');
+  if (activeModalElement === backdrop) {
+    activeModalElement = null;
+    if (restoreFocus && activeModalTrigger && document.contains(activeModalTrigger)) {
+      activeModalTrigger.focus();
+    }
+    activeModalTrigger = null;
+  }
+}
+
+const regionDisplayNames = (() => {
+  try {
+    return new Intl.DisplayNames([navigator.language, 'en'], { type: 'region' });
+  } catch {
+    return null;
+  }
+})();
+
+function formatCountryLabel(countryCode) {
+  const flag = getFlagEmoji(countryCode);
+  const name = regionDisplayNames?.of(countryCode.toUpperCase());
+  return name && name !== countryCode.toUpperCase()
+    ? `${flag} ${name}`
+    : `${flag} ${countryCode}`;
+}
+
+function formatRailwayType(railway) {
+  if (!railway || typeof railway !== 'string') {
+    return '';
+  }
+  const formatted = railway.replace(/_/g, ' ');
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
 
 const MD5 = function(d){var r = M(V(Y(X(d),8*d.length)));return r.toLowerCase()};function M(d){for(var _,m="0123456789ABCDEF",f="",r=0;r<d.length;r++)_=d.charCodeAt(r),f+=m.charAt(_>>>4&15)+m.charAt(15&_);return f}function X(d){for(var _=Array(d.length>>2),m=0;m<_.length;m++)_[m]=0;for(m=0;m<8*d.length;m+=8)_[m>>5]|=(255&d.charCodeAt(m/8))<<m%32;return _}function V(d){for(var _="",m=0;m<32*d.length;m+=8)_+=String.fromCharCode(d[m>>5]>>>m%32&255);return _}function Y(d,_){d[_>>5]|=128<<_%32,d[14+(_+64>>>9<<4)]=_;for(var m=1732584193,f=-271733879,r=-1732584194,i=271733878,n=0;n<d.length;n+=16){var h=m,t=f,g=r,e=i;f=md5_ii(f=md5_ii(f=md5_ii(f=md5_ii(f=md5_hh(f=md5_hh(f=md5_hh(f=md5_hh(f=md5_gg(f=md5_gg(f=md5_gg(f=md5_gg(f=md5_ff(f=md5_ff(f=md5_ff(f=md5_ff(f,r=md5_ff(r,i=md5_ff(i,m=md5_ff(m,f,r,i,d[n+0],7,-680876936),f,r,d[n+1],12,-389564586),m,f,d[n+2],17,606105819),i,m,d[n+3],22,-1044525330),r=md5_ff(r,i=md5_ff(i,m=md5_ff(m,f,r,i,d[n+4],7,-176418897),f,r,d[n+5],12,1200080426),m,f,d[n+6],17,-1473231341),i,m,d[n+7],22,-45705983),r=md5_ff(r,i=md5_ff(i,m=md5_ff(m,f,r,i,d[n+8],7,1770035416),f,r,d[n+9],12,-1958414417),m,f,d[n+10],17,-42063),i,m,d[n+11],22,-1990404162),r=md5_ff(r,i=md5_ff(i,m=md5_ff(m,f,r,i,d[n+12],7,1804603682),f,r,d[n+13],12,-40341101),m,f,d[n+14],17,-1502002290),i,m,d[n+15],22,1236535329),r=md5_gg(r,i=md5_gg(i,m=md5_gg(m,f,r,i,d[n+1],5,-165796510),f,r,d[n+6],9,-1069501632),m,f,d[n+11],14,643717713),i,m,d[n+0],20,-373897302),r=md5_gg(r,i=md5_gg(i,m=md5_gg(m,f,r,i,d[n+5],5,-701558691),f,r,d[n+10],9,38016083),m,f,d[n+15],14,-660478335),i,m,d[n+4],20,-405537848),r=md5_gg(r,i=md5_gg(i,m=md5_gg(m,f,r,i,d[n+9],5,568446438),f,r,d[n+14],9,-1019803690),m,f,d[n+3],14,-187363961),i,m,d[n+8],20,1163531501),r=md5_gg(r,i=md5_gg(i,m=md5_gg(m,f,r,i,d[n+13],5,-1444681467),f,r,d[n+2],9,-51403784),m,f,d[n+7],14,1735328473),i,m,d[n+12],20,-1926607734),r=md5_hh(r,i=md5_hh(i,m=md5_hh(m,f,r,i,d[n+5],4,-378558),f,r,d[n+8],11,-2022574463),m,f,d[n+11],16,1839030562),i,m,d[n+14],23,-35309556),r=md5_hh(r,i=md5_hh(i,m=md5_hh(m,f,r,i,d[n+1],4,-1530992060),f,r,d[n+4],11,1272893353),m,f,d[n+7],16,-155497632),i,m,d[n+10],23,-1094730640),r=md5_hh(r,i=md5_hh(i,m=md5_hh(m,f,r,i,d[n+13],4,681279174),f,r,d[n+0],11,-358537222),m,f,d[n+3],16,-722521979),i,m,d[n+6],23,76029189),r=md5_hh(r,i=md5_hh(i,m=md5_hh(m,f,r,i,d[n+9],4,-640364487),f,r,d[n+12],11,-421815835),m,f,d[n+15],16,530742520),i,m,d[n+2],23,-995338651),r=md5_ii(r,i=md5_ii(i,m=md5_ii(m,f,r,i,d[n+0],6,-198630844),f,r,d[n+7],10,1126891415),m,f,d[n+14],15,-1416354905),i,m,d[n+5],21,-57434055),r=md5_ii(r,i=md5_ii(i,m=md5_ii(m,f,r,i,d[n+12],6,1700485571),f,r,d[n+3],10,-1894986606),m,f,d[n+10],15,-1051523),i,m,d[n+1],21,-2054922799),r=md5_ii(r,i=md5_ii(i,m=md5_ii(m,f,r,i,d[n+8],6,1873313359),f,r,d[n+15],10,-30611744),m,f,d[n+6],15,-1560198380),i,m,d[n+13],21,1309151649),r=md5_ii(r,i=md5_ii(i,m=md5_ii(m,f,r,i,d[n+4],6,-145523070),f,r,d[n+11],10,-1120210379),m,f,d[n+2],15,718787259),i,m,d[n+9],21,-343485551),m=safe_add(m,h),f=safe_add(f,t),r=safe_add(r,g),i=safe_add(i,e)}return Array(m,f,r,i)}function md5_cmn(d,_,m,f,r,i){return safe_add(bit_rol(safe_add(safe_add(_,d),safe_add(f,i)),r),m)}function md5_ff(d,_,m,f,r,i,n){return md5_cmn(_&m|~_&f,d,_,r,i,n)}function md5_gg(d,_,m,f,r,i,n){return md5_cmn(_&f|m&~f,d,_,r,i,n)}function md5_hh(d,_,m,f,r,i,n){return md5_cmn(_^m^f,d,_,r,i,n)}function md5_ii(d,_,m,f,r,i,n){return md5_cmn(m^(_|~f),d,_,r,i,n)}function safe_add(d,_){var m=(65535&d)+(65535&_);return(d>>16)+(_>>16)+(m>>16)<<16|65535&m}function bit_rol(d,_){return d<<_|d>>>32-_};
 
@@ -83,11 +205,11 @@ const icons = {
     station: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" viewBox="0 0 5120 5120"><path d="M1215 4784c-46-24-63-43-81-90-13-34-14-52-7-81 6-21 113-204 237-408 125-203 228-374 229-378 1-5-29-18-68-31-219-71-376-206-475-411-89-184-85-115-85-1310 0-1138-2-1097 56-1243 98-248 318-434 584-494 88-19 1822-19 1910 0 309 70 537 293 621 607 18 66 19 126 19 1125 0 1200 4 1131-85 1315-56 116-134 213-223 281-70 53-201 119-274 138-26 7-47 17-46 22s105 178 231 384c134 219 233 391 237 412 5 26 1 49-13 80-45 104-170 129-245 50-15-16-60-82-100-148l-73-119H1556l-73 119c-83 136-105 163-150 182-42 18-81 18-118-2zm2145-629c0-2-42-73-93-157l-94-153H1948l-94 153c-52 84-94 155-94 157 0 3 360 5 800 5s800-2 800-5zm-1512-975c48-30 72-75 72-140 0-100-60-160-160-160s-160 60-160 159c0 63 26 113 74 142 43 26 130 26 174-1zm1600 0c48-30 72-75 72-140 0-100-60-160-160-160s-160 60-160 160 60 160 160 160c37 0 66-6 88-20zm28-797c34-11 67-35 110-77 98-98 94-69 94-706s4-608-94-706c-102-101-26-95-1042-92l-879 3-47 23c-60 30-120 90-150 150l-23 47-3 559c-3 654-7 623 92 722 100 99 23 92 1022 93 788 1 875-1 920-16z"/></svg>',
     halt: '<svg xmlns="http://www.w3.org/2000/svg"  width="auto" height="16" viewBox="0 0 5120 5120"><g><path d="M1835 5111c-76-19-115-67-115-141 0-55 27-102 72-127 29-16 66-18 326-21l292-3V3202l-417-5c-453-5-465-6-582-64-81-40-200-161-238-243-60-129-58-76-58-1290s-2-1161 58-1290c41-89 158-206 247-247 128-60 89-58 1140-58s1012-2 1140 58c89 41 206 158 247 247 60 129 58 76 58 1290s2 1161-58 1290c-39 83-157 205-238 244-119 57-130 58-581 63l-418 5v1617l293 3c259 3 296 5 325 21 96 53 96 201 0 254-31 17-80 18-748 20-393 1-728-2-745-6zm333-2554 37-37 3-110 4-110h696l4 110 3 110 38 37c36 37 40 38 107 38s71-1 107-38l38-37 3-109 4-109 59-4c53-4 64-9 97-41l37-37V845l-27-52c-40-76-79-115-150-154l-63-34H1955l-63 34c-71 39-110 78-150 154l-27 52v1375l37 37c33 32 44 37 97 41l59 4 4 109c3 104 4 109 33 139 41 43 60 50 128 47 52-3 62-7 95-40z"/><path d="M2010 1850v-150h1100v300H2010v-150zM2012 1165c2-175 6-237 16-247 19-19 1045-19 1064 0 10 10 14 72 16 247l3 235H2009l3-235z"/></g></svg>',
     tram_stop: '<svg xmlns="http://www.w3.org/2000/svg"  width="auto" height="16" viewBox="0 0 5120 5120"><g><path d="M1835 5111c-76-19-115-67-115-141 0-55 27-102 72-127 29-16 66-18 326-21l292-3V3202l-417-5c-453-5-465-6-582-64-81-40-200-161-238-243-60-129-58-76-58-1290s-2-1161 58-1290c41-89 158-206 247-247 128-60 89-58 1140-58s1012-2 1140 58c89 41 206 158 247 247 60 129 58 76 58 1290s2 1161-58 1290c-39 83-157 205-238 244-119 57-130 58-581 63l-418 5v1617l293 3c259 3 296 5 325 21 96 53 96 201 0 254-31 17-80 18-748 20-393 1-728-2-745-6zm333-2554 37-37 3-110 4-110h696l4 110 3 110 38 37c36 37 40 38 107 38s71-1 107-38l38-37 3-109 4-109 59-4c53-4 64-9 97-41l37-37V845l-27-52c-40-76-79-115-150-154l-63-34H1955l-63 34c-71 39-110 78-150 154l-27 52v1375l37 37c33 32 44 37 97 41l59 4 4 109c3 104 4 109 33 139 41 43 60 50 128 47 52-3 62-7 95-40z"/><path d="M2010 1850v-150h1100v300H2010v-150zM2012 1165c2-175 6-237 16-247 19-19 1045-19 1064 0 10 10 14 72 16 247l3 235H2009l3-235z"/></g></svg>',
-    service_station: '<svg width="auto" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.12 20.75c-.76 0-1.48-.3-2.03-.84a2.86 2.86 0 0 1 0-4.05l5.51-5.51c-.5-1.94.04-4.03 1.46-5.45a5.667 5.667 0 0 1 5.48-1.46c.26.07.46.27.53.53s0 .53-.19.72l-2.45 2.45.52 1.91 1.91.52 2.45-2.45c.19-.19.47-.26.72-.19.26.07.46.27.53.53.53 1.95-.02 4.05-1.46 5.48-1.42 1.42-3.51 1.96-5.45 1.46l-5.51 5.51c-.54.54-1.26.84-2.02.84Zm8.56-15.98c-.96.08-1.87.5-2.57 1.2-1.14 1.14-1.51 2.81-.96 4.35.1.27.03.58-.18.78l-5.83 5.83c-.53.53-.53 1.4 0 1.93.26.26.6.4.97.4.36 0 .71-.14.96-.4l5.83-5.83c.21-.21.51-.27.78-.18 1.54.54 3.21.18 4.35-.96.7-.7 1.11-1.61 1.2-2.57l-1.63 1.63c-.19.19-.47.26-.73.19l-2.74-.75a.747.747 0 0 1-.53-.53l-.75-2.74c-.07-.26 0-.54.19-.73l1.63-1.63.01.01Z" fill="#000"/></svg>',
+    service_station: '<svg width="auto" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.12 20.75c-.76 0-1.48-.3-2.03-.84a2.86 2.86 0 0 1 0-4.05l5.51-5.51c-.5-1.94.04-4.03 1.46-5.45a5.667 5.667 0 0 1 5.48-1.46c.26.07.46.27.53.53s0 .53-.19.72l-2.45 2.45.52 1.91 1.91.52 2.45-2.45c.19-.19.47-.26.72-.19.26.07.46.27.53.53.53 1.95-.02 4.05-1.46 5.48-1.42 1.42-3.51 1.96-5.45 1.46l-5.51 5.51c-.54.54-1.26.84-2.02.84Zm8.56-15.98c-.96.08-1.87.5-2.57 1.2-1.14 1.14-1.51 2.81-.96 4.35.1.27.03.58-.18.78l-5.83 5.83c-.53.53-.53 1.4 0 1.93.26.26.6.4.97.4.36 0 .71-.14.96-.4l5.83-5.83c.21-.21.51-.27.78-.18 1.54.54 3.21.18 4.35-.96.7-.7 1.11-1.61 1.2-2.57l-1.63 1.63c-.19.19-.47.26-.73.19l-2.74-.75a.747.747 0 0 1-.53-.53l-.75-2.74c-.07-.26 0-.54.19-.73l1.63-1.63.01.01Z" fill="currentColor"/></svg>',
     yard: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" viewBox="0 0 5120 5120"><g><path d="M770 5109c-99-12-177-51-258-131-99-98-148-249-124-379 52-281 335-446 597-348 31 11 75 36 99 54l44 33 47-34c211-150 507-85 639 140 187 315-73 706-442 664-67-7-155-43-209-84l-33-25-33 25c-86 65-212 98-327 85zm138-309c44-27 72-76 72-127 0-53-11-81-45-115-108-108-296 1-256 149 11 42 51 89 86 104 38 15 109 10 143-11zm602-2c18-13 42-35 53-49 26-36 27-115 1-160-21-37-92-79-133-79-40 0-109 39-131 74-27 44-27 120 0 164 44 71 143 95 210 50zM3626 5108c-133-17-274-120-335-242-46-93-58-191-37-288 70-315 431-459 691-274l47 34 44-33c166-127 416-104 571 51 100 100 148 248 124 383-39 219-219 372-437 372-107 0-190-27-271-88l-33-24-33 25c-87 67-214 99-331 84zm142-308c95-58 98-207 4-262-51-30-101-32-152-6-56 29-84 75-84 140 0 113 134 188 232 128zm614-5c94-70 82-210-22-263-103-53-210 10-218 128-4 64 18 108 70 141 42 26 131 23 170-6z"/><path d="M2130 4653c-26-10-61-47-79-83-10-19-58-142-106-272l-88-238H453l-6 66c-5 70-21 101-70 138-38 28-113 27-155-3-60-42-62-53-62-348 0-251 1-270 20-301 26-43 97-75 144-67 77 15 126 85 126 183v42h160v-852c0-838 0-854 20-886 12-19 38-41 63-52 41-19 89-20 1867-20s1826 1 1867 20c25 11 51 33 63 52 20 32 20 48 20 886v852h160v-42c0-98 48-168 124-182 50-9 119 22 146 66 19 31 20 50 20 301 0 295-2 306-62 348-42 30-117 31-155 3-49-37-65-68-70-138l-6-66H3263l-88 238c-101 270-113 297-150 332l-27 25-426 2c-235 1-434-1-442-4zm760-425c29-79 55-149 57-155 4-10-77-13-387-13s-391 3-387 13c2 6 28 76 57 155l53 142h554l53-142zm-1390-780c26-14 53-37 65-58 19-34 20-52 20-455 0-414 0-420-22-455-35-56-81-76-167-72-19 2-43 16-72 46l-44 43v433c0 426 0 433 22 468 22 36 85 71 128 72 14 0 46-10 70-22zm768-5c14-11 35-32 46-47 20-27 21-39 21-459v-432l-23-33c-64-89-197-85-259 8-23 33-23 34-23 452 0 449 0 447 52 495 12 12 34 27 48 32 35 15 108 7 138-16zm751 0c14-11 36-35 49-53 22-33 22-34 22-455s0-422-23-455c-62-93-195-97-259-8l-23 33-3 405c-2 223 0 419 3 437 7 40 49 91 90 109 39 18 110 12 144-13zm738 7c25-11 51-33 63-52 19-32 20-49 20-467v-434l-44-43c-29-30-53-44-72-46-86-4-132 16-167 72-22 35-22 41-22 455 0 403 1 421 20 455 22 38 93 80 135 80 14 0 44-9 67-20zM85 1331c-43-26-66-55-74-93-11-51 4-99 41-133C98 1063 2510 7 2560 7c25 0 402 161 1255 534 1368 598 1295 560 1295 662 0 45-5 61-26 87-33 38-74 60-114 60-20 0-485-198-1221-520L2560 309 1371 830c-789 345-1201 520-1223 520-18 0-46-8-63-19z"/></g></svg>',
     junction: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" viewBox="0 0 24 24"><path d="m2 2 1.313 8.313 2.343-2.344 2.157 2.125c.6.6 1.074 1.206 1.375 1.906.4-1.2.925-2.406 1.624-3.406-.2-.3-.518-.582-.718-.781L7.969 5.655l2.343-2.343L2 2zm20 0-8.313 1.313 2.063 2.062L14.156 7l-.469.5C11.335 9.854 10 12.989 10 16.313V22h4v-5.688c0-2.276.854-4.353 2.5-6l2.094-2.093 2.093 2.094L22 2z"/></svg>',
     spur_junction: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" viewBox="0 0 5.292 5.292"><path style="stroke-width:.264583" d="m99.982 123.214-2.2.347.546.546-.421.43-.125.132a3.29 3.29 0 0 0-.975 2.332v1.504h1.058V127c0-.602.226-1.151.662-1.587l.554-.554.554.554z" transform="translate(-94.69 -123.214)"/><path style="stroke-width:.203772" d="m95.109 123.822.267 1.694.478-.478.44.433c.122.122.218.246.28.389a2.73 2.73 0 0 1 .33-.695c-.04-.06-.105-.118-.146-.159l-.433-.44.478-.477z" transform="translate(-94.69 -123.214)"/></svg>',
-    crossover: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" viewBox="0 0 24 24"><path d="M5 19 19 5m0 0v4m0-4h-4M5 5l3.5 3.5.875.875M19 19h-4m4 0v-4m0 4-3.5-3.5-.875-.875" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    crossover: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" viewBox="0 0 24 24"><path d="M5 19 19 5m0 0v4m0-4h-4M5 5l3.5 3.5.875.875M19 19h-4m4 0v-4m0 4-3.5-3.5-.875-.875" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     site: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" viewBox="0 0 5120 5120"><path d="M2494 5100c-31-12-74-58-229-245-546-658-976-1305-1243-1872-269-570-355-995-288-1413 97-592 462-1092 996-1364C2119 8 2576-44 3005 61c650 159 1180 687 1345 1339 123 486 51 941-252 1583-267 567-697 1214-1243 1872-160 192-198 233-232 246-30 11-101 11-129-1zm319-2344c339-100 590-368 663-704 20-93 23-280 5-372-74-381-387-689-764-750-80-13-234-13-314 0-377 61-690 369-764 750-18 92-15 279 5 372 71 328 321 600 643 698 112 34 158 39 303 35 109-2 152-8 223-29z"/></svg>',
     milestone: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" viewBox="0 0 5120 5120"><path d="M923 4680c-12-5-26-18-32-29-7-13-11-151-11-404v-384l23-21c21-20 34-22 155-22h132V2790c0-684 4-1064 11-1132 65-605 510-1085 1115-1204 133-27 376-24 514 5 496 105 899 474 1039 948 57 196 55 146 59 1326l3 1087h133c194 0 176-43 176 432 0 365-1 387-19 409l-19 24-1629 2c-926 1-1637-2-1650-7zm888-1416c21-23 24-36 27-120 2-52 6-94 9-94 2 0 57 44 121 98 170 142 170 142 213 142 66 0 106-63 78-120-8-15-88-90-179-165s-171-142-178-149c-11-11 19-40 162-160 97-80 183-158 192-172 38-58-25-145-93-129-16 3-93 60-173 127l-145 121-6-94c-7-111-12-125-51-145-36-18-73-12-105 18l-23 21v401c0 397 0 400 22 423 31 33 96 32 129-3zm907 6c12-12 23-22 24-23s5-105 8-230l5-229 79 117c86 126 106 145 149 145 47 0 64-16 150-143l82-122 5 225c6 270 9 280 96 280 24 0 43-8 59-25l25-24v-394c0-378-1-395-20-420-11-13-32-28-46-31-56-14-79 8-211 203-69 102-129 190-133 194s-66-80-140-187c-138-202-160-224-214-210-14 3-35 18-46 31-19 25-20 42-20 418 0 382 1 393 21 419 27 34 94 37 127 6zm-27-1273c55-23 119-86 145-142 38-81 30-188-18-258l-19-27 30-62c70-138 19-298-115-364-58-29-62-29-232-29h-174l-24 28c-32 38-32 90 1 122 23 24 28 25 170 25 154 0 193 9 215 49 16 31 12 77-9 102-18 23-26 24-186 29l-167 5-24 28c-32 38-32 90 1 122 23 24 29 25 165 25 150 0 199 11 219 48 16 29 14 74-4 99-23 33-75 43-223 43-128 0-134 1-157 25-44 43-30 115 28 141 45 20 326 14 378-9z"/></svg>',
     level_crossing: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" viewBox="0 0 5120 5120"><g><path d="M2270 3875V2630l145-72 145-73 145 73 145 72v2490h-580V3875z"/><path d="M405 3034c-110-42-202-77-203-79-3-3 23-99 104-381l15-52 749-378c412-208 746-382 742-386-4-3-338-174-742-378s-739-375-743-380c-15-14-129-422-120-431 4-4 99-41 209-83l202-75 971 490 971 490 972-490 971-490 201 75c111 42 205 79 209 83 9 8-105 417-120 431-4 5-339 176-743 380s-738 375-742 378c-4 4 330 178 742 386l749 378 16 56c9 31 37 128 62 215s44 160 41 162c-2 3-97 39-210 81l-206 76-971-488-971-489-969 488c-533 268-972 487-977 487-5-1-99-35-209-76z"/><path d="m2413 967-143-72V0h580v895l-144 73c-79 39-145 72-147 71-2 0-68-32-146-72z"/></g></svg>',
@@ -141,178 +263,187 @@ function facilitySearchUrl(type, term, language) {
   return url
 }
 
-function searchForFacilities(type, term, language) {
-  if (!term || term.length < 2) {
-    hideSearchResults();
-  } else {
-    fetch(facilitySearchUrl(type, term, language))
-      .then(result => result.json())
-      .then(result => result.map(item => ({
-        ...item,
-        label: [...new Set([item.localized_name, item.name])].join(' • '),
-        icon: icons.railway[item.railway] ?? null,
-        references: item.references || {},
-      })))
-      .then(result => {
-        showSearchResults(result)
-      })
-      .catch(error => {
-        hideSearchResults();
-        hideSearch();
-        console.error('Error during facility search', error);
-      });
+let activeSearchAbortController = null;
+const recentSearchesStorageKey = 'openrailwaymap-recent-searches';
+
+function readRecentSearches() {
+  try {
+    const raw = localStorage.getItem(recentSearchesStorageKey);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
   }
+}
+
+function saveRecentSearch(entry) {
+  const current = readRecentSearches().filter(item => item.label !== entry.label);
+  const updated = [entry, ...current].slice(0, 5);
+  try {
+    localStorage.setItem(recentSearchesStorageKey, JSON.stringify(updated));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function clearRecentSearches() {
+  try {
+    localStorage.removeItem(recentSearchesStorageKey);
+  } catch {
+    // Ignore
+  }
+}
+
+async function fetchSearchJson(url) {
+  if (activeSearchAbortController) {
+    activeSearchAbortController.abort();
+  }
+  activeSearchAbortController = new AbortController();
+  const response = await fetch(url, { signal: activeSearchAbortController.signal });
+  if (!response.ok) {
+    let errorMessage = `Search failed (HTTP ${response.status}).`;
+    try {
+      const payload = await response.json();
+      const detail = payload?.detail?.detail || payload?.detail?.error || payload?.detail || payload?.error;
+      if (typeof detail === 'string' && detail.trim()) {
+        errorMessage = detail;
+      }
+    } catch {
+      // Fall back to status message
+    }
+    throw new Error(errorMessage);
+  }
+  return await response.json();
+}
+
+function searchForFacilities(type, term, language) {
+  if (!term || term.trim().length < 2) {
+    searchControl.clearResults();
+    return;
+  }
+  searchControl.showLoading();
+  fetchSearchJson(facilitySearchUrl(type, term.trim(), language))
+    .then(result => result.map(item => ({
+      ...item,
+      label: [...new Set([item.localized_name, item.name].filter(Boolean))].join(' • '),
+      icon: icons.railway[item.railway] ?? null,
+      typeLabel: formatRailwayType(item.railway),
+      references: item.references || {},
+    })))
+    .then(result => {
+      searchControl.renderResults(result);
+    })
+    .catch(error => {
+      if (error.name === 'AbortError') {
+        return;
+      }
+      searchControl.registerLastSearchResults([]);
+      searchControl.showError(error.message || 'Unable to complete facility search.');
+      console.error('Error during facility search', error);
+    });
 }
 
 function searchForMilestones(ref, position) {
-  if (!ref || !position) {
-    hideSearchResults();
-  } else {
-    fetch(`${location.origin}/api/milestone?ref=${encodeURIComponent(ref)}&position=${encodeURIComponent(position)}`)
-      .then(result => result.json())
-      .then(result => result.map(item => ({
-        ...item,
-        label: `Line ${item.line_ref} @ ${item.position}`,
-        icon: icons.railway[item.railway] ?? null,
-        references: {},
-      })))
-      .then(result => {
-        showSearchResults(result)
-      })
-      .catch(error => {
-        hideSearchResults();
-        hideSearch();
-        console.error('Error during milestone search', error);
-      });
+  if (!ref || position === '' || position === null || position === undefined) {
+    searchControl.clearResults();
+    return;
   }
-}
-
-function showSearchResults(results) {
-  searchControl.registerLastSearchResults(results);
-
-  const bounds = results.length > 0
-    ? JSON.stringify(results.reduce(
-      (bounds, result) =>
-        bounds.extend({lat: result.longitude, lon: result.latitude}),
-      new maplibregl.LngLatBounds({lat: results[0].longitude, lon: results[0].latitude})
-    ).toArray())
-    : null;
-
-
-  searchResults.innerHTML = results.length === 0
-    ? `
-      <div class="mb-1 d-flex align-items-center">
-        <span class="flex-grow-1">
-          <span class="badge rounded-pill text-bg-light">0 results</span>
-        </span>
-      </div>
-    `
-    : `
-      <div class="mb-1 d-flex align-items-center">
-        <span class="flex-grow-1">
-          <span class="badge rounded-pill text-bg-light">${results.length} results</span>
-        </span>
-        <button class="btn btn-sm btn-primary" type="button" style="vertical-align: text-bottom" onclick="viewSearchResultsOnMap(${bounds})">
-          <svg width="auto" height="16" viewBox="-4 0 36 36" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><path d="M14 0c7.732 0 14 5.641 14 12.6C28 23.963 14 36 14 36S0 24.064 0 12.6C0 5.641 6.268 0 14 0Z" fill="white"/><circle fill="var(--primary)" fill-rule="nonzero" cx="14" cy="14" r="7"/></g></svg>
-          Show on map
-        </button>
-      </div>
-      <div class="list-group">
-        ${results.map(result => {
-          const catalog = (features ?? {}).station_references ?? {}
-          const sortKey = value => (catalog.features[value] ?? {}).index ?? Number.MAX_SAFE_INTEGER;
-          const references = Object.entries(result.references)
-            .toSorted(([keyA, _a], [keyB, _b]) => 
-              naturalSort(sortKey(keyA), sortKey(keyB)))
-            .map(([key, ref]) => 
-              `<span class="badge bg-secondary small">${(catalog.features[key] ?? {}).name ?? key}: ${ref}</span>`)
-            .join(' ')
-
-          return `<a class="list-group-item list-group-item-action" href="javascript:hideSearchResults(); map.easeTo({center: [${result.latitude}, ${result.longitude}], zoom: 15}); hideSearch()">
-            ${result.icon ? `${result.icon}` : ''}
-            ${result.label}
-            ${references}
-          </a>`
-        }).join('')}
-      </div>
-    `;
-  searchResults.style.display = 'block';
+  searchControl.showLoading();
+  fetchSearchJson(`${location.origin}/api/milestone?ref=${encodeURIComponent(ref.trim())}&position=${encodeURIComponent(position)}`)
+    .then(result => result.map(item => ({
+      ...item,
+      label: `Line ${item.line_ref} @ ${item.position}`,
+      icon: icons.railway[item.railway] ?? null,
+      typeLabel: formatRailwayType(item.railway) || 'Milestone',
+      references: {},
+    })))
+    .then(result => {
+      searchControl.renderResults(result);
+    })
+    .catch(error => {
+      if (error.name === 'AbortError') {
+        return;
+      }
+      searchControl.registerLastSearchResults([]);
+      searchControl.showError(error.message || 'Unable to complete milestone search.');
+      console.error('Error during milestone search', error);
+    });
 }
 
 function hideSearchResults() {
-  searchResults.style.display = 'none';
-  searchControl.registerLastSearchResults([]);
+  searchControl.clearResults();
 }
 
 function showSearch() {
-  searchBackdrop.style.display = 'block';
-  if (searchFacilitiesForm.style.display !== 'none') {
-    searchFacilityTermField.focus();
-    searchFacilityTermField.select();
-  } else if (searchMilestonesForm.style.display !== 'none') {
-    searchMilestoneRefField.focus();
-    searchMilestoneRefField.select();
-  }
+  searchControl.focusSearch();
 }
 
 function hideSearch() {
-  searchBackdrop.style.display = 'none';
-}
-
-function searchFacilities() {
-  searchFacilitiesTab.classList.add('active')
-  searchMilestonesTab.classList.remove('active')
-  searchFacilitiesForm.style.display = 'block';
-  searchMilestonesForm.style.display = 'none';
-  searchFacilityTermField.focus();
-  searchFacilityTermField.select();
-  hideSearchResults();
-}
-
-function searchMilestones() {
-  searchFacilitiesTab.classList.remove('active')
-  searchMilestonesTab.classList.add('active')
-  searchFacilitiesForm.style.display = 'none';
-  searchMilestonesForm.style.display = 'block';
-  searchMilestoneRefField.focus();
-  searchMilestoneRefField.select();
-  hideSearchResults();
+  searchControl.collapse();
 }
 
 function viewSearchResultsOnMap(bounds) {
-  hideSearch();
+  if (isMobileViewport()) {
+    searchControl.collapse();
+  }
   map.fitBounds(bounds, {
-    padding: 40,
+    padding: isMobileViewport() ? { top: 112, bottom: 72, left: 24, right: 56 } : 40,
   });
 }
 
-function showConfiguration(tab) {
-  if (tab === 'general') {
-    configureGeneral();
-  } else if (tab === 'standard') {
-    configureStandard();
-  }
+const backgroundPresets = {
+  osm: {
+    type: 'raster',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  },
+  'carto-light': {
+    type: 'raster',
+    url: 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+  },
+  'carto-dark': {
+    type: 'raster',
+    url: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+  },
+  opentopomap: {
+    type: 'raster',
+    url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
+  },
+};
 
-  backgroundSaturationControl.value = configuration.backgroundSaturation ?? defaultConfiguration.backgroundSaturation;
-  backgroundOpacityControl.value = configuration.backgroundOpacity ?? defaultConfiguration.backgroundOpacity;
-  if ((configuration.backgroundType ?? defaultConfiguration.backgroundType) === 'raster') {
+function syncBackgroundPresetSelect(type, url) {
+  const match = Object.entries(backgroundPresets)
+    .find(([_, preset]) => preset.type === type && preset.url === url);
+  backgroundPresetSelect.value = match ? match[0] : 'custom';
+}
+
+function syncConfigurationControls() {
+  const saturation = configuration.backgroundSaturation ?? defaultConfiguration.backgroundSaturation;
+  backgroundSaturationControl.value = saturation;
+  backgroundSaturationValue.textContent = `${Math.round(saturation * 100)}%`;
+
+  const opacity = configuration.backgroundOpacity ?? defaultConfiguration.backgroundOpacity;
+  backgroundOpacityControl.value = opacity;
+  backgroundOpacityValue.textContent = `${Math.round(opacity * 100)}%`;
+
+  backgroundDarkInvertControl.checked = configuration.backgroundDarkInvert ?? defaultConfiguration.backgroundDarkInvert;
+
+  const backgroundType = configuration.backgroundType ?? defaultConfiguration.backgroundType;
+  if (backgroundType === 'raster') {
     backgroundTypeRasterControl.checked = true;
   } else {
     backgroundTypeVectorControl.checked = true;
   }
-  backgroundUrlControl.value = configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl;
+  const backgroundUrl = configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl;
+  backgroundUrlControl.value = backgroundUrl;
+  syncBackgroundPresetSelect(backgroundType, backgroundUrl);
 
-  if (configuration.backgroundHillShade ?? defaultConfiguration.backgroundHillShade) {
-    backgroundHillShadeEnabledControl.checked = true
-  } else {
-    backgroundHillShadeDisabledControl.checked = true
-  }
+  backgroundHillShadeControl.checked = Boolean(configuration.backgroundHillShade ?? defaultConfiguration.backgroundHillShade);
 
   const theme = configuration.theme ?? defaultConfiguration.theme;
   if (theme === 'system') {
     themeSystemControl.checked = true;
   } else if (theme === 'dark') {
-    themeDarkControl.checked = true
+    themeDarkControl.checked = true;
   } else if (theme === 'light') {
     themeLightControl.checked = true;
   }
@@ -321,7 +452,7 @@ function showConfiguration(tab) {
   if (futureInfrastructure === 'none') {
     futureInfrastructureNoneControl.checked = true;
   } else if (futureInfrastructure === 'construction') {
-    futureInfrastructureConstructionControl.checked = true
+    futureInfrastructureConstructionControl.checked = true;
   } else if (futureInfrastructure === 'construction-proposed') {
     futureInfrastructureConstructionProposedControl.checked = true;
   }
@@ -330,7 +461,7 @@ function showConfiguration(tab) {
   if (historicalInfrastructure === 'none') {
     historicalInfrastructureNoneControl.checked = true;
   } else if (historicalInfrastructure === 'openhistoricalmap') {
-    historicalInfrastructureOpenHistoricalMapControl.checked = true
+    historicalInfrastructureOpenHistoricalMapControl.checked = true;
   } else if (historicalInfrastructure === 'openstreetmap') {
     historicalInfrastructureOpenStreetMapControl.checked = true;
   }
@@ -342,11 +473,11 @@ function showConfiguration(tab) {
     editorIDControl.checked = true;
   }
 
-  const stationLowZoomLabel = configuration.stationLowZoomLabel ?? defaultConfiguration.stationLowZoomLabel
+  const stationLowZoomLabel = configuration.stationLowZoomLabel ?? defaultConfiguration.stationLowZoomLabel;
   if (stationLowZoomLabel === 'label') {
-    stationLabelReferenceControl.checked = true
+    stationLabelReferenceControl.checked = true;
   } else if (stationLowZoomLabel === 'name') {
-    stationLabelNameControl.checked = true
+    stationLabelNameControl.checked = true;
   }
 
   const localization = configuration.localization ?? defaultConfiguration.localization;
@@ -362,34 +493,40 @@ function showConfiguration(tab) {
   }
   localizationCustomLanguageControl.value = configuration.localizationCustomLanguage ?? locale.language;
 
-  const diagnostics = configuration.diagnostics ?? defaultConfiguration.diagnostics;
-  if (diagnostics) {
-    diagnosticsEnabledControl.checked = true;
-  } else {
-    diagnosticsDisabledControl.checked = true;
-  }
+  diagnosticsEnabledControl.checked = Boolean(configuration.diagnostics ?? defaultConfiguration.diagnostics);
+}
 
-  configurationBackdrop.style.display = 'block';
+function showConfiguration() {
+  syncConfigurationControls();
+  openModal(configurationBackdrop);
 }
 
 function hideConfiguration() {
-  configurationBackdrop.style.display = 'none';
+  closeModal(configurationBackdrop);
 }
 
-function configureGeneral() {
-  configureGeneralTab.classList.add('active');
-  configureStandardTab.classList.remove('active');
-
-  configureGeneralBody.style.display = 'block';
-  configureStandardBody.style.display = 'none';
-}
-
-function configureStandard() {
-  configureGeneralTab.classList.remove('active');
-  configureStandardTab.classList.add('active');
-
-  configureGeneralBody.style.display = 'none';
-  configureStandardBody.style.display = 'block';
+function resetConfiguration() {
+  const preservedView = configuration.view;
+  const preservedNewsHash = configuration.newsHash;
+  configuration = {};
+  if (preservedView) {
+    configuration.view = preservedView;
+  }
+  if (preservedNewsHash) {
+    configuration.newsHash = preservedNewsHash;
+  }
+  storeConfiguration(localStorage, configuration);
+  syncConfigurationControls();
+  updateBackgroundMapStyle();
+  updateBackgroundMapContainer();
+  updateHillShadeOnMap();
+  updateTheme();
+  onStationLabelChange(defaultConfiguration.stationLowZoomLabel);
+  onFutureInfrastructureChange(defaultConfiguration.futureInfrastructure);
+  onHistoricalInfrastructureChange(defaultConfiguration.historicalInfrastructure);
+  onDiagnosticsChange(defaultConfiguration.diagnostics);
+  automaticLocalization();
+  showToast('Settings reset to defaults');
 }
 
 function toggleNews() {
@@ -400,17 +537,90 @@ function toggleNews() {
   }
 }
 
-function showNews() {
-  newsBackdrop.style.display = 'block';
+let newsLoaded = false;
+let latestNewsHash = null;
 
-  const newsHash = aboutControl.newsHash()
-  if (newsHash) {
-    updateConfiguration('newsHash', newsHash);
+function setNewsUnreadIndicator(hasUnread) {
+  const badge = document.getElementById('news-unread-badge');
+  if (badge) {
+    badge.classList.toggle('d-none', !hasUnread);
+  }
+  const configBtn = document.querySelector('.maplibregl-ctrl-configuration');
+  if (configBtn) {
+    configBtn.classList.toggle('news-updated', hasUnread);
+  }
+}
+
+function checkNewsUpdates() {
+  fetch(`${location.origin}/news.html`, { method: 'HEAD' })
+    .then(response => {
+      latestNewsHash = response.headers.get('x-content-hash');
+      if (latestNewsHash && (!configuration.newsHash || latestNewsHash !== configuration.newsHash)) {
+        setNewsUnreadIndicator(true);
+        console.info('News has been updated');
+      }
+    })
+    .catch(error => {
+      console.error('Error checking news updates', error);
+    });
+}
+
+function loadNewsContent() {
+  if (newsLoaded) {
+    return;
+  }
+  newsContent.replaceChildren();
+  const loading = createDomElement('div', 'd-flex align-items-center gap-2 text-body-secondary py-3', newsContent);
+  const spinner = createDomElement('span', 'spinner-border spinner-border-sm', loading);
+  spinner.setAttribute('aria-hidden', 'true');
+  const label = createDomElement('span', undefined, loading);
+  label.innerText = 'Loading news…';
+
+  fetch(`${location.origin}/news.html`)
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const hash = response.headers.get('x-content-hash');
+      if (hash) {
+        latestNewsHash = hash;
+        updateConfiguration('newsHash', hash);
+      }
+      return response.text();
+    })
+    .then(html => {
+      newsContent.innerHTML = html;
+      // Enhance accessibility and link safety of news entries
+      newsContent.querySelectorAll('a[target="_blank"]').forEach(link => {
+        link.rel = 'noopener noreferrer';
+        if (link.querySelector('.github-icon') && !link.getAttribute('aria-label')) {
+          const prMatch = link.href.match(/\/pull\/(\d+)/);
+          link.setAttribute('aria-label', prMatch ? `View pull request #${prMatch[1]} on GitHub` : 'View on GitHub');
+          link.title = link.getAttribute('aria-label');
+        }
+      });
+      newsLoaded = true;
+    })
+    .catch(error => {
+      newsContent.replaceChildren();
+      const alert = createDomElement('div', 'alert alert-danger mb-0', newsContent);
+      alert.innerText = 'Failed to load news. Please try again later.';
+      console.error('Error loading news', error);
+    });
+}
+
+function showNews() {
+  setNewsUnreadIndicator(false);
+  openModal(newsBackdrop);
+  loadNewsContent();
+
+  if (latestNewsHash) {
+    updateConfiguration('newsHash', latestNewsHash);
   }
 }
 
 function hideNews() {
-  newsBackdrop.style.display = 'none';
+  closeModal(newsBackdrop);
 }
 
 function newsLink(presetOrStyle, zoom, lat, lon, date, bearing, pitch) {
@@ -418,45 +628,28 @@ function newsLink(presetOrStyle, zoom, lat, lon, date, bearing, pitch) {
   if (typeof presetOrStyle === 'string') {
     selectPreset(presetOrStyle);
   } else if (typeof presetOrStyle === 'object') {
-    selectStyle(presetOrStyle)
+    selectStyle(presetOrStyle);
   }
   selectDate(date ?? defaultDate);
   map.jumpTo({zoom, center: {lat, lon}, bearing: bearing ?? 0, pitch: pitch ?? 0});
 }
 
 function showAbout() {
-  aboutBackdrop.style.display = 'block';
+  openModal(aboutBackdrop);
 }
 
 function hideAbout() {
-  aboutBackdrop.style.display = 'none';
+  closeModal(aboutBackdrop);
 }
 
 function toggleAbout() {
   if (aboutBackdrop.style.display === 'block') {
-    showAbout();
+    hideAbout();
   } else {
     showAbout();
   }
 }
 
-searchFacilitiesForm.addEventListener('submit', event => {
-  event.preventDefault();
-  const formData = new FormData(event.target);
-  const data = Object.fromEntries(formData);
-  searchForFacilities(data.type, data.term, configuredLanguage())
-})
-searchMilestonesForm.addEventListener('submit', event => {
-  event.preventDefault();
-  const formData = new FormData(event.target);
-  const data = Object.fromEntries(formData);
-  searchForMilestones(data.ref, data.position)
-})
-searchBackdrop.onclick = event => {
-  if (event.target === event.currentTarget) {
-    hideSearch();
-  }
-};
 configurationBackdrop.onclick = event => {
   if (event.target === event.currentTarget) {
     hideConfiguration();
@@ -467,19 +660,53 @@ newsBackdrop.onclick = event => {
     hideNews();
   }
 };
+aboutBackdrop.onclick = event => {
+  if (event.target === event.currentTarget) {
+    hideAbout();
+  }
+};
 
-// Bind Escape keypress (without modifiers) to close all modal windows
+// Keyboard shortcuts: Escape closes overlays, / opens search, Tab traps focus inside open modals
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Tab' && activeModalElement) {
+    const focusables = getFocusableElements(activeModalElement);
+    if (focusables.length > 0) {
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    return;
+  }
+
   if (event.key === 'Escape' && !(event.ctrlKey || event.altKey || event.shiftKey)) {
-    hideSearch();
+    closeAllOverlays();
     hideConfiguration();
     hideNews();
     hideAbout();
-    legendControl.hideLegend();
     if (popup) {
       popup.remove();
       popup = null;
     }
+    return;
+  }
+
+  if (
+    event.key === '/' &&
+    !event.ctrlKey && !event.metaKey && !event.altKey &&
+    !activeModalElement &&
+    !(document.activeElement && (
+      ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) ||
+      document.activeElement.isContentEditable
+    ))
+  ) {
+    event.preventDefault();
+    showSearch();
   }
 });
 
@@ -508,6 +735,7 @@ const globalMaxZoom = 20;
 const knownStyles = {
   standard: {
     name: 'Infrastructure',
+    description: 'Track usage, stations, platforms, switches & POIs',
     style: {
       tracks: 'usage',
       stations: 'station',
@@ -522,6 +750,7 @@ const knownStyles = {
   },
   speed: {
     name: 'Speed',
+    description: 'Maximum line speeds & speed limit signals',
     style: {
       tracks: 'speed',
       stations: 'none',
@@ -536,6 +765,7 @@ const knownStyles = {
   },
   signals: {
     name: 'Train protection',
+    description: 'ETCS, ATC, signals, boxes & vacancy detection',
     style: {
       tracks: 'train_protection',
       stations: 'none',
@@ -550,6 +780,7 @@ const knownStyles = {
   },
   electrification: {
     name: 'Electrification',
+    description: 'Voltage, frequency, catenaries & substations',
     style: {
       tracks: 'voltage_frequency',
       stations: 'none',
@@ -564,6 +795,7 @@ const knownStyles = {
   },
   track: {
     name: 'Track',
+    description: 'Track gauge & technical track standards',
     style: {
       tracks: 'gauge',
       stations: 'none',
@@ -578,6 +810,7 @@ const knownStyles = {
   },
   operator: {
     name: 'Operator',
+    description: 'Infrastructure operators across tracks & facilities',
     style: {
       tracks: 'operator',
       stations: 'operator',
@@ -592,6 +825,7 @@ const knownStyles = {
   },
   route: {
     name: 'Routes',
+    description: 'Number of passenger & rail routes per corridor',
     style: {
       tracks: 'routes',
       stations: 'station',
@@ -1110,7 +1344,7 @@ function storeConfiguration(localStorage, configuration) {
 }
 
 function updateConfiguration(name, value) {
-  if (value) {
+  if (value !== undefined && value !== null) {
     configuration[name] = value;
   } else {
     delete configuration[name];
@@ -1154,13 +1388,60 @@ function updateBackgroundMapStyle() {
   backgroundMap.setStyle(buildBackgroundMapStyle());
 }
 
-function enableHillShade() {
-  updateConfiguration('backgroundHillShade', false)
-  updateHillShadeOnMap();
+function onBackgroundSaturationInput(rawValue) {
+  const value = parseFloat(rawValue);
+  updateConfiguration('backgroundSaturation', value);
+  backgroundSaturationValue.textContent = `${Math.round(value * 100)}%`;
+  updateBackgroundMapContainer();
 }
 
-function disableHillShade() {
-  updateConfiguration('backgroundHillShade', true)
+function onBackgroundOpacityInput(rawValue) {
+  const value = parseFloat(rawValue);
+  updateConfiguration('backgroundOpacity', value);
+  backgroundOpacityValue.textContent = `${Math.round(value * 100)}%`;
+  updateBackgroundMapContainer();
+}
+
+function onBackgroundDarkInvertChange(enabled) {
+  updateConfiguration('backgroundDarkInvert', Boolean(enabled));
+  updateBackgroundMapContainer();
+}
+
+function onBackgroundPresetChange(presetKey) {
+  const preset = backgroundPresets[presetKey];
+  if (!preset) {
+    backgroundUrlControl.focus();
+    return;
+  }
+  updateConfiguration('backgroundType', preset.type);
+  updateConfiguration('backgroundUrl', preset.url);
+  if (preset.type === 'raster') {
+    backgroundTypeRasterControl.checked = true;
+  } else {
+    backgroundTypeVectorControl.checked = true;
+  }
+  backgroundUrlControl.value = preset.url;
+  updateBackgroundMapStyle();
+}
+
+function onBackgroundTypeChange(type) {
+  updateConfiguration('backgroundType', type);
+  syncBackgroundPresetSelect(type, backgroundUrlControl.value);
+  updateBackgroundMapStyle();
+}
+
+function onBackgroundUrlChange(url) {
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return;
+  }
+  updateConfiguration('backgroundUrl', trimmed);
+  syncBackgroundPresetSelect(configuration.backgroundType ?? defaultConfiguration.backgroundType, trimmed);
+  updateBackgroundMapStyle();
+}
+
+function onHillShadeChange(enabled) {
+  updateConfiguration('backgroundHillShade', Boolean(enabled));
   updateHillShadeOnMap();
 }
 
@@ -1223,11 +1504,16 @@ function onThemeChange(theme) {
 }
 
 function updateTheme() {
-  const resolvedTheme = resolveTheme(configuration.theme ?? defaultConfiguration.theme)
+  const resolvedTheme = resolveTheme(configuration.theme ?? defaultConfiguration.theme);
 
   selectedTheme = resolvedTheme;
 
   document.documentElement.setAttribute('data-bs-theme', resolvedTheme);
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute('content', resolvedTheme === 'dark' ? '#1c2026' : '#ffffff');
+  }
+
+  updateBackgroundMapContainer();
 
   if (map.loaded()) {
     map.setGlobalStateProperty('theme', resolvedTheme);
@@ -1271,7 +1557,11 @@ function onFutureInfrastructureChange(futureInfrastructure) {
 }
 
 function updateBackgroundMapContainer() {
-  backgroundMapContainer.style.filter = `saturate(${clamp(configuration.backgroundSaturation ?? defaultConfiguration.backgroundSaturation, 0.0, 1.0)}) opacity(${clamp(configuration.backgroundOpacity ?? defaultConfiguration.backgroundOpacity, 0.0, 1.0)})`;
+  const saturation = clamp(configuration.backgroundSaturation ?? defaultConfiguration.backgroundSaturation, 0.0, 1.0);
+  const opacity = clamp(configuration.backgroundOpacity ?? defaultConfiguration.backgroundOpacity, 0.0, 1.0);
+  const darkInvert = (configuration.backgroundDarkInvert ?? defaultConfiguration.backgroundDarkInvert) && selectedTheme === 'dark';
+  const invertFilter = darkInvert ? 'invert(1) hue-rotate(180deg) ' : '';
+  backgroundMapContainer.style.filter = `${invertFilter}saturate(${saturation}) opacity(${opacity})`;
 }
 
 /**
@@ -1334,7 +1624,7 @@ function loadImages(imageIds) {
 
     const sdfId = `sdf:${id}`
     const sdfImage = map.getImage(sdfId)
-    if (!image) {
+    if (!sdfImage) {
       throw new Error(`Could not load SDF image ${sdfId}`)
     }
 
@@ -1509,9 +1799,13 @@ async function generateImage(maps, ids) {
         // Compose the images together into a normal image and SDF image
         composeImages(imageIds)
           .then(({width, height, imageData, sdfImageData, pixelRatio}) => {
-            maps.forEach(map => {
-              map.addImage(rawImageIds, {width, height, data: imageData}, {pixelRatio, sdf: false});
-              map.addImage(`sdf:${rawImageIds}`, {width, height, data: sdfImageData}, {pixelRatio, sdf: true});
+            maps.forEach(targetMap => {
+              if (!targetMap.hasImage(rawImageIds)) {
+                targetMap.addImage(rawImageIds, {width, height, data: imageData}, {pixelRatio, sdf: false});
+              }
+              if (!targetMap.hasImage(`sdf:${rawImageIds}`)) {
+                targetMap.addImage(`sdf:${rawImageIds}`, {width, height, data: sdfImageData}, {pixelRatio, sdf: true});
+              }
             })
 
             resolve(true);
@@ -1530,6 +1824,7 @@ async function generateImage(maps, ids) {
 const defaultConfiguration = {
   backgroundSaturation: 0.0,
   backgroundOpacity: 0.35,
+  backgroundDarkInvert: false,
   backgroundHillShade: false,
   backgroundType: 'raster',
   backgroundUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -1557,6 +1852,8 @@ const backgroundMap = new maplibregl.Map({
   attributionControl: false,
   interactive: false,
   renderWorldCopies: false,
+  fadeDuration: 75,
+  maxTileCacheZoomLevels: 8,
   ...(configuration.view || defaultConfiguration.view),
   // Ensure the background map loads using the hash, but does not update it whenever the map is updated.
   ...determineZoomCenterFromHash(window.location.hash),
@@ -1571,6 +1868,9 @@ const map = new maplibregl.Map({
   maxZoom: globalMaxZoom,
   attributionControl: false,
   renderWorldCopies: false,
+  fadeDuration: 75,
+  maxTileCacheZoomLevels: 8,
+  cancelPendingTileRequestsWhileZooming: true,
   style: `${location.origin}/style.json`,
   validateStyle: false,
   transformStyle: (previous, next) => {
@@ -1700,148 +2000,396 @@ const onDateChange = () => {
 
 class StyleControl {
   constructor(options) {
-    this.options = options
+    this.options = options;
     this.currentStyle = Object.fromEntries(
       options.styleOptions
         .map(({key, defaultValue}) => [key, options.initialSelection[key] ?? defaultValue])
     );
     this.currentPreset = Object.entries(this.options.presets)
-      .find(([preset, {name, style}]) =>
+      .find(([preset, {style}]) =>
         Object.keys(style)
           .every(key => this.currentStyle[key] && style[key] && (this.options.styleOptions.find(it => it.key === key).multiple ? setsEqual(new Set(style[key]), new Set(this.currentStyle[key])) : this.currentStyle[key] === style[key]))
       )
       ?.[0] ?? null;
-    this.styleButtons = {}
-    this.styleValueButtons = {}
-    this.presetButtons = {}
+    this.layerGroups = {};
+    this.layerValuePills = {};
+    this.styleValueButtons = {};
+    this.presetButtons = {};
+    this._documentClickHandler = event => {
+      const target = event.target;
+      const inControl = this._container && this._container.contains(target);
+      const inPresetMenu = this._presetMenu && this._presetMenu.contains(target);
+      const inLayersPanel = this._layersPanel && this._layersPanel.contains(target);
+      if (!inControl && !inPresetMenu && !inLayersPanel) {
+        this.closeAllMenus();
+      }
+    };
+  }
+
+  isAnyMenuOpen() {
+    return Boolean(
+      (this._presetMenu && this._presetMenu.classList.contains('open')) ||
+      (this._layersPanel && this._layersPanel.classList.contains('open'))
+    );
+  }
+
+  _positionDesktopMenu(menuEl, triggerEl) {
+    if (!menuEl || !triggerEl) {
+      return;
+    }
+    if (isMobileViewport()) {
+      menuEl.style.top = '';
+      menuEl.style.right = '';
+      menuEl.style.left = '';
+      return;
+    }
+    const rect = triggerEl.getBoundingClientRect();
+    const rightOffset = Math.max(10, window.innerWidth - rect.right);
+    menuEl.style.top = `${Math.round(rect.bottom + 6)}px`;
+    menuEl.style.right = `${Math.round(rightOffset)}px`;
+    menuEl.style.left = 'auto';
+  }
+
+  repositionOpenMenu() {
+    if (this._presetMenu && this._presetMenu.classList.contains('open')) {
+      this._positionDesktopMenu(this._presetMenu, this._presetTrigger);
+    }
+    if (this._layersPanel && this._layersPanel.classList.contains('open')) {
+      this._positionDesktopMenu(this._layersPanel, this._layersTrigger);
+    }
+  }
+
+  closeAllMenus() {
+    if (this._presetContainer) {
+      this._presetContainer.classList.remove('open');
+    }
+    if (this._presetMenu) {
+      this._presetMenu.classList.remove('open');
+    }
+    if (this._presetTrigger) {
+      this._presetTrigger.setAttribute('aria-expanded', 'false');
+    }
+    if (this._layersContainer) {
+      this._layersContainer.classList.remove('open');
+    }
+    if (this._layersPanel) {
+      this._layersPanel.classList.remove('open');
+    }
+    if (this._layersTrigger) {
+      this._layersTrigger.setAttribute('aria-expanded', 'false');
+    }
+    syncSheetBackdrop();
+  }
+
+  _formatLayerSummary(optionConfig, currentValue) {
+    if (optionConfig.multiple) {
+      if (!currentValue || currentValue.length === 0) {
+        return 'Off';
+      }
+      if (currentValue.length === optionConfig.values.length) {
+        return `All (${currentValue.length})`;
+      }
+      if (currentValue.length === 1) {
+        return optionConfig.values.find(v => v.value === currentValue[0])?.name ?? currentValue[0];
+      }
+      return `${currentValue.length}/${optionConfig.values.length}`;
+    }
+    if (optionConfig.disabledValue && currentValue === optionConfig.disabledValue) {
+      return 'Off';
+    }
+    return optionConfig.values.find(v => v.value === currentValue)?.name ?? String(currentValue);
+  }
+
+  _countActiveLayers() {
+    return this.options.styleOptions.filter(opt => {
+      const val = this.currentStyle[opt.key];
+      return opt.multiple
+        ? Array.isArray(val) && val.length > 0
+        : !(opt.disabledValue && val === opt.disabledValue);
+    }).length;
+  }
+
+  _updateSummaryUI() {
+    if (this._presetLabelEl) {
+      const activeName = this.currentPreset && this.options.presets[this.currentPreset]
+        ? this.options.presets[this.currentPreset].name
+        : 'Custom';
+      this._presetLabelEl.innerText = activeName;
+    }
+    if (this._layersCountEl) {
+      this._layersCountEl.innerText = String(this._countActiveLayers());
+    }
+    if (this._resetToDefaultBtn) {
+      this._resetToDefaultBtn.classList.toggle('d-none', this.currentPreset === 'standard');
+    }
   }
 
   onAdd(map) {
     this._map = map;
     this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-group-style');
-    const styleContainer = createDomElement('div', 'maplibregl-ctrl-style hide-mobile-show-desktop', this._container);
-    const presetContainer = createDomElement('div', 'maplibregl-ctrl-preset hide-mobile-show-desktop', this._container);
 
-    const container = createDomElement('button', 'maplibregl-ctrl-style-toggle', this._container);
-    container.onclick = () => {
-      styleContainer.classList.toggle('hide-mobile-show-desktop')
-      presetContainer.classList.toggle('hide-mobile-show-desktop')
-      styleContainer.classList.toggle('show-mobile-hide-desktop')
-      presetContainer.classList.toggle('show-mobile-hide-desktop')
+    // 1. Compact Preset Selector Pill
+    this._presetContainer = createDomElement('div', 'maplibregl-ctrl-preset', this._container);
+
+    this._presetTrigger = createDomElement('button', 'orm-style-pill-trigger', this._presetContainer);
+    this._presetTrigger.type = 'button';
+    this._presetTrigger.title = 'Choose a map preset';
+    this._presetTrigger.setAttribute('aria-haspopup', 'menu');
+    this._presetTrigger.setAttribute('aria-expanded', 'false');
+    this._presetTrigger.onclick = e => {
+      e.stopPropagation();
+      const willOpen = !this._presetMenu.classList.contains('open');
+      this.closeAllMenus();
+      if (willOpen) {
+        closeAllOverlays('style');
+        this._presetContainer.classList.add('open');
+        this._presetMenu.classList.add('open');
+        this._presetTrigger.setAttribute('aria-expanded', 'true');
+        this._positionDesktopMenu(this._presetMenu, this._presetTrigger);
+        syncSheetBackdrop();
+      }
     };
-    const icon = createDomElement('span', 'maplibregl-ctrl-icon', container);
-    icon.title = 'Select map style'
 
-    this.options.styleOptions.forEach(({name, icon, key, values, defaultValue, disabledValue, multiple}) => {
-      const initialValue = this.currentStyle[key];
-      const initiallyDisabled = multiple ? initialValue.length === 0 : (disabledValue && initialValue === disabledValue);
+    const presetIcon = createDomElement('span', 'orm-layer-icon icon-preset', this._presetTrigger);
+    presetIcon.setAttribute('aria-hidden', 'true');
 
-      const button = createDomElement('button', `maplibregl-ctrl-style-popup-button${initiallyDisabled ? ' disabled' : ''}`, styleContainer);
-      button.onclick = () => {
-        if (button.classList.contains('active')) {
-          button.classList.remove('active')
-        } else {
-          this._container.querySelectorAll('.maplibregl-ctrl-style-popup-button.active').forEach(activeButton => activeButton.classList.remove('active'))
-          button.classList.add('active')
-        }
-      }
+    const presetSr = createDomElement('span', 'visually-hidden', this._presetTrigger);
+    presetSr.innerText = 'Presets: ';
 
-      const buttonIcon = createDomElement('span', `maplibregl-ctrl-style-popup-button-icon icon-${key}`, button);
-      buttonIcon.title = name
+    this._presetLabelEl = createDomElement('span', 'orm-style-pill-label', this._presetTrigger);
 
-      const selectionContainer = createDomElement('div', `maplibregl-ctrl-style-popup-container${multiple ? ' multiple' : ''}`, button);
+    const presetChevron = createDomElement('span', 'orm-pill-chevron', this._presetTrigger);
+    presetChevron.innerText = '▾';
+    presetChevron.setAttribute('aria-hidden', 'true');
 
-      const buttonLabelSelectionContainer = createDomElement('label', '', selectionContainer);
-      buttonLabelSelectionContainer.innerText = name
+    const presetMenu = createDomElement('div', 'orm-preset-menu', ormOverlayRoot || this._presetContainer);
+    this._presetMenu = presetMenu;
+    presetMenu.setAttribute('role', 'menu');
+    presetMenu.setAttribute('aria-label', 'Map style presets');
+    presetMenu.onclick = e => e.stopPropagation();
 
-      this.styleButtons[key] = button;
-      this.styleValueButtons[key] = {};
-      values.forEach(({name, value}) => {
-        const valueButton = createDomElement('button', (multiple ? initialValue.some(it => it === value) : initialValue === value) ? 'active' : '', selectionContainer);
-        valueButton.onclick = e => {
-          e.stopPropagation();
+    const presetHeader = createDomElement('div', 'orm-popover-header', presetMenu);
+    const presetHeaderTitle = createDomElement('span', undefined, presetHeader);
+    presetHeaderTitle.innerText = 'Map Presets';
+    const presetCloseBtn = createDomElement('button', 'btn-close orm-popover-close', presetHeader);
+    presetCloseBtn.type = 'button';
+    presetCloseBtn.setAttribute('aria-label', 'Close map presets');
+    presetCloseBtn.onclick = e => {
+      e.stopPropagation();
+      this.closeAllMenus();
+    };
 
-          if (multiple) {
-            const currentValue = this.currentStyle[key] ?? [];
-            if (currentValue.some(it => it === value)) {
-              this.selectStyleOptions({[key]: currentValue.filter(it => it !== value)});
-              this.options.onStyleChange({[key]: currentValue.filter(it => it !== value)});
-            } else {
-              this.selectStyleOptions({[key]: currentValue.concat([value])});
-              this.options.onStyleChange({[key]: currentValue.concat([value])});
-            }
-          } else {
-            if (this.currentStyle[key] !== value) {
-              this.selectStyleOptions({[key]: value});
-              this.options.onStyleChange({[key]: value});
-            }
-          }
-        }
-
-        const valueButtonLabel = createDomElement('label', '', valueButton);
-        valueButtonLabel.innerText = name;
-
-        createDomElement('span', 'active-indicator', valueButton);
-
-        this.styleValueButtons[key][value] = valueButton;
-      })
-    })
-
-    const presetButton = createDomElement('button', 'maplibregl-ctrl-style-popup-button', presetContainer);
-    presetButton.onclick = () => {
-      if (presetButton.classList.contains('active')) {
-        presetButton.classList.remove('active')
-      } else {
-        this._container.querySelectorAll('.maplibregl-ctrl-style-popup-button.active').forEach(activeButton => activeButton.classList.remove('active'))
-        presetButton.classList.add('active')
-      }
-    }
-
-    const presetButtonIcon = createDomElement('span', `maplibregl-ctrl-style-popup-button-icon icon-preset`, presetButton);
-    presetButtonIcon.title = 'Presets'
-
-    const selectionContainer = createDomElement('div', 'maplibregl-ctrl-style-popup-container', presetButton);
-
-    const presetButtonLabelSelectionContainer = createDomElement('label', '', selectionContainer);
-    presetButtonLabelSelectionContainer.innerText = 'Presets'
-
-    Object.entries(this.options.presets).forEach(([preset, {name, style}]) => {
+    Object.entries(this.options.presets).forEach(([preset, {name, description, style}]) => {
       const presetActive = this.currentPreset === preset;
-      const valueButton = createDomElement('button', presetActive ? 'active' : '', selectionContainer);
-      valueButton.onclick = e => {
+      const optionBtn = createDomElement('button', `orm-preset-option${presetActive ? ' active' : ''}`, presetMenu);
+      optionBtn.type = 'button';
+      optionBtn.setAttribute('role', 'menuitemradio');
+      optionBtn.setAttribute('aria-checked', String(presetActive));
+      optionBtn.onclick = e => {
         e.stopPropagation();
-
         const changes = Object.fromEntries(
           Object.keys(style)
             .filter(key => this.currentStyle[key] && style[key] && (this.options.styleOptions.find(it => it.key === key).multiple ? !setsEqual(new Set(style[key]), new Set(this.currentStyle[key])) : this.currentStyle[key] !== style[key]))
             .map(key => [key, style[key]])
         );
-
         if (Object.keys(changes).length > 0) {
           this.selectPreset(preset);
-          this.options.onStyleChange(changes)
+          this.options.onStyleChange(changes);
         }
+        this.closeAllMenus();
+      };
+
+      const body = createDomElement('span', 'orm-preset-option-body', optionBtn);
+      const nameEl = createDomElement('span', 'orm-preset-option-name', body);
+      nameEl.innerText = name;
+      if (description) {
+        const descEl = createDomElement('span', 'orm-preset-option-desc', body);
+        descEl.innerText = description;
       }
 
-      const valueButtonLabel = createDomElement('label', '', valueButton);
-      valueButtonLabel.innerText = name;
+      const indicator = createDomElement('span', 'active-indicator', optionBtn);
+      indicator.setAttribute('aria-hidden', 'true');
 
-      createDomElement('span', 'active-indicator', valueButton);
+      this.presetButtons[preset] = optionBtn;
+    });
 
-      this.presetButtons[preset] = valueButton;
-    })
+    // 2. Unified Layers Composer Pill & Panel
+    this._layersContainer = createDomElement('div', 'maplibregl-ctrl-style', this._container);
+
+    this._layersTrigger = createDomElement('button', 'orm-style-pill-trigger', this._layersContainer);
+    this._layersTrigger.type = 'button';
+    this._layersTrigger.title = 'Customize individual map layers';
+    this._layersTrigger.setAttribute('aria-haspopup', 'true');
+    this._layersTrigger.setAttribute('aria-expanded', 'false');
+    this._layersTrigger.onclick = e => {
+      e.stopPropagation();
+      const willOpen = !this._layersPanel.classList.contains('open');
+      this.closeAllMenus();
+      if (willOpen) {
+        closeAllOverlays('style');
+        this._layersContainer.classList.add('open');
+        this._layersPanel.classList.add('open');
+        this._layersTrigger.setAttribute('aria-expanded', 'true');
+        this._positionDesktopMenu(this._layersPanel, this._layersTrigger);
+        syncSheetBackdrop();
+      }
+    };
+
+    const layersIcon = createDomElement('span', 'orm-layer-icon icon-layers', this._layersTrigger);
+    layersIcon.setAttribute('aria-hidden', 'true');
+
+    const layersLabel = createDomElement('span', 'orm-layers-pill-label', this._layersTrigger);
+    layersLabel.innerText = 'Layers';
+
+    this._layersCountEl = createDomElement('span', 'orm-layers-count-pill', this._layersTrigger);
+
+    const layersChevron = createDomElement('span', 'orm-pill-chevron', this._layersTrigger);
+    layersChevron.innerText = '▾';
+    layersChevron.setAttribute('aria-hidden', 'true');
+
+    const layersPanel = createDomElement('div', 'orm-layers-panel', ormOverlayRoot || this._layersContainer);
+    this._layersPanel = layersPanel;
+    layersPanel.setAttribute('role', 'region');
+    layersPanel.setAttribute('aria-label', 'Customize map layers');
+    layersPanel.onclick = e => e.stopPropagation();
+
+    const layersHeader = createDomElement('div', 'orm-popover-header', layersPanel);
+    const layersHeaderTitle = createDomElement('span', undefined, layersHeader);
+    layersHeaderTitle.innerText = 'Map Layers';
+
+    const layersHeaderActions = createDomElement('div', 'orm-popover-header-actions', layersHeader);
+
+    this._resetToDefaultBtn = createDomElement('button', 'orm-layer-bulk-btn', layersHeaderActions);
+    this._resetToDefaultBtn.type = 'button';
+    this._resetToDefaultBtn.innerText = 'Reset';
+    this._resetToDefaultBtn.title = 'Reset to Infrastructure preset';
+    this._resetToDefaultBtn.onclick = e => {
+      e.stopPropagation();
+      this.selectPreset('standard');
+      this.options.onStyleChange(this.options.presets.standard.style);
+    };
+
+    const layersCloseBtn = createDomElement('button', 'btn-close orm-popover-close', layersHeaderActions);
+    layersCloseBtn.type = 'button';
+    layersCloseBtn.setAttribute('aria-label', 'Close map layers');
+    layersCloseBtn.onclick = e => {
+      e.stopPropagation();
+      this.closeAllMenus();
+    };
+
+    this.options.styleOptions.forEach(opt => {
+      const {name, key, values, disabledValue, multiple} = opt;
+      const initialValue = this.currentStyle[key];
+      const initiallyDisabled = multiple ? initialValue.length === 0 : (disabledValue && initialValue === disabledValue);
+
+      const group = createDomElement('div', `orm-layer-group maplibregl-ctrl-style-popup-button${initiallyDisabled ? ' disabled' : ''}`, layersPanel);
+      this.layerGroups[key] = group;
+
+      const rowBtn = createDomElement('button', 'orm-layer-row-btn', group);
+      rowBtn.type = 'button';
+      rowBtn.setAttribute('aria-expanded', 'false');
+      rowBtn.onclick = e => {
+        e.stopPropagation();
+        const isExpanded = group.classList.toggle('expanded');
+        rowBtn.setAttribute('aria-expanded', String(isExpanded));
+      };
+
+      const iconEl = createDomElement('span', `orm-layer-icon icon-${key}`, rowBtn);
+      iconEl.setAttribute('aria-hidden', 'true');
+
+      const nameEl = createDomElement('span', 'orm-layer-row-name', rowBtn);
+      nameEl.innerText = name;
+
+      const valuePill = createDomElement('span', 'orm-layer-value-pill', rowBtn);
+      valuePill.innerText = this._formatLayerSummary(opt, initialValue);
+      this.layerValuePills[key] = valuePill;
+
+      const rowChevron = createDomElement('span', 'orm-layer-row-chevron', rowBtn);
+      rowChevron.innerText = '▾';
+      rowChevron.setAttribute('aria-hidden', 'true');
+
+      const optionsWrap = createDomElement('div', 'orm-layer-options-wrap maplibregl-ctrl-style-popup-container', group);
+
+      if (multiple) {
+        const bulkRow = createDomElement('div', 'orm-layer-bulk-row', optionsWrap);
+
+        const allBtn = createDomElement('button', 'orm-layer-bulk-btn', bulkRow);
+        allBtn.type = 'button';
+        allBtn.innerText = 'Select all';
+        allBtn.onclick = e => {
+          e.stopPropagation();
+          const allValues = values.map(v => v.value);
+          this.selectStyleOptions({[key]: allValues});
+          this.options.onStyleChange({[key]: allValues});
+        };
+
+        const noneBtn = createDomElement('button', 'orm-layer-bulk-btn', bulkRow);
+        noneBtn.type = 'button';
+        noneBtn.innerText = 'Clear';
+        noneBtn.onclick = e => {
+          e.stopPropagation();
+          this.selectStyleOptions({[key]: []});
+          this.options.onStyleChange({[key]: []});
+        };
+      }
+
+      const optionsGrid = createDomElement('div', `orm-layer-options-grid${multiple ? ' multiple' : ''}`, optionsWrap);
+      optionsGrid.setAttribute('role', 'group');
+      optionsGrid.setAttribute('aria-label', `${name} options`);
+
+      this.styleValueButtons[key] = {};
+      values.forEach(({name: optionName, value}) => {
+        const isActive = multiple ? initialValue.some(it => it === value) : initialValue === value;
+        const chipBtn = createDomElement('button', `orm-option-chip${isActive ? ' active' : ''}`, optionsGrid);
+        chipBtn.type = 'button';
+        chipBtn.setAttribute('aria-pressed', String(isActive));
+        chipBtn.onclick = e => {
+          e.stopPropagation();
+          if (multiple) {
+            const currentValue = this.currentStyle[key] ?? [];
+            const nextValue = currentValue.some(it => it === value)
+              ? currentValue.filter(it => it !== value)
+              : currentValue.concat([value]);
+            this.selectStyleOptions({[key]: nextValue});
+            this.options.onStyleChange({[key]: nextValue});
+          } else if (this.currentStyle[key] !== value) {
+            this.selectStyleOptions({[key]: value});
+            this.options.onStyleChange({[key]: value});
+          }
+        };
+
+        const indicator = createDomElement('span', 'active-indicator', chipBtn);
+        indicator.setAttribute('aria-hidden', 'true');
+
+        const chipLabel = createDomElement('span', undefined, chipBtn);
+        chipLabel.innerText = optionName;
+
+        this.styleValueButtons[key][value] = chipBtn;
+      });
+    });
+
+    this._updateSummaryUI();
+    document.addEventListener('click', this._documentClickHandler);
 
     return this._container;
   }
 
   onRemove() {
+    document.removeEventListener('click', this._documentClickHandler);
+    if (this._presetMenu) {
+      removeDomElement(this._presetMenu);
+    }
+    if (this._layersPanel) {
+      removeDomElement(this._layersPanel);
+    }
     removeDomElement(this._container);
 
     this._map = undefined;
     this.currentStyle = {};
     this.currentPreset = null;
     this.presetButtons = {};
-    this.styleButtons = {};
+    this.layerGroups = {};
+    this.layerValuePills = {};
     this.styleValueButtons = {};
   }
 
@@ -1851,19 +2399,18 @@ class StyleControl {
     }
 
     Object.entries(this.presetButtons).forEach(([preset, button]) => {
-      if (selectedPreset && preset === selectedPreset) {
-        button.classList.add('active')
-      } else {
-        button.classList.remove('active')
-      }
+      const isActive = Boolean(selectedPreset && preset === selectedPreset);
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-checked', String(isActive));
     });
 
     this.currentPreset = selectedPreset;
 
     const preset = this.options.presets;
     if (selectedPreset && preset[selectedPreset]) {
-      this.selectStyleOptions(preset[selectedPreset].style)
+      this.selectStyleOptions(preset[selectedPreset].style);
     }
+    this._updateSummaryUI();
   }
 
   selectStyleOptions(options) {
@@ -1879,31 +2426,30 @@ class StyleControl {
           }
 
           const disabled = styleOptions.multiple ? selectedValue.length === 0 : (styleOptions.disabledValue && selectedValue === styleOptions.disabledValue);
-          if (disabled) {
-            this.styleButtons[selectedKey].classList.add('disabled')
-          } else {
-            this.styleButtons[selectedKey].classList.remove('disabled')
+          if (this.layerGroups[selectedKey]) {
+            this.layerGroups[selectedKey].classList.toggle('disabled', Boolean(disabled));
+          }
+          if (this.layerValuePills[selectedKey]) {
+            this.layerValuePills[selectedKey].innerText = this._formatLayerSummary(styleOptions, selectedValue);
           }
 
           Object.entries(this.styleValueButtons[selectedKey])
             .forEach(([value, button]) => {
-              if (styleOptions.multiple ? selectedValue.some(it => it === value) : value === selectedValue) {
-                button.classList.add('active')
-              } else {
-                button.classList.remove('active')
-              }
+              const isActive = styleOptions.multiple ? selectedValue.some(it => it === value) : value === selectedValue;
+              button.classList.toggle('active', isActive);
+              button.setAttribute('aria-pressed', String(isActive));
             });
 
           this.currentStyle[selectedKey] = selectedValue;
 
-          return [[selectedKey, selectedValue]]
+          return [[selectedKey, selectedValue]];
         })
     );
 
     updateGlobalMapState(mapGlobalStateChanges);
 
     const newPreset = Object.entries(this.options.presets)
-      .find(([preset, {name, style}]) =>
+      .find(([preset, {style}]) =>
         Object.keys(style)
           .every(key => this.currentStyle[key] && style[key] && (this.options.styleOptions.find(it => it.key === key).multiple ? setsEqual(new Set(style[key]), new Set(this.currentStyle[key])) : this.currentStyle[key] === style[key]))
       )
@@ -1911,6 +2457,8 @@ class StyleControl {
 
     if (this.currentPreset !== newPreset) {
       this.selectPreset(newPreset);
+    } else {
+      this._updateSummaryUI();
     }
   }
 
@@ -1978,90 +2526,280 @@ class LanguageControl {
 class DateControl {
   constructor(options) {
     this.options = options;
+    this.playTimer = null;
+  }
+
+  mount(parentContainer) {
+    const dock = createDomElement('div', 'orm-timeline-dock', parentContainer);
+    dock.appendChild(this.onAdd(map));
+    this._dock = dock;
+    return dock;
   }
 
   onAdd(map) {
     this._map = map;
     this._container = createDomElement('div', `maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-date${this.options.initiallyShown ? ' show' : ''}`);
+    this._container.setAttribute('role', 'region');
+    this._container.setAttribute('aria-label', 'Historical timeline');
 
-    const container = createDomElement('button', '', this._container);
-    this.icon = createDomElement('span', 'maplibregl-ctrl-icon', container);
-    this.icon.title = 'Toggle date selection'
-    this.icon.onclick = () => {
-      this.allDates.classList.toggle('hide-mobile-show-desktop');
-      this.allDates.classList.toggle('show-mobile-hide-desktop');
-      this.label.classList.toggle('hide-mobile-show-desktop');
-      this.label.classList.toggle('show-mobile-hide-desktop');
-      this.slider.classList.toggle('hide-mobile-show-desktop');
-      this.slider.classList.toggle('show-mobile-hide-desktop');
-      this.dateDisplay.classList.toggle('hide-mobile-show-desktop');
-      this.dateDisplay.classList.toggle('show-mobile-hide-desktop');
+    const toggleBtn = createDomElement('button', 'date-toggle-btn', this._container);
+    toggleBtn.type = 'button';
+    toggleBtn.title = 'Toggle historical timeline';
+    toggleBtn.setAttribute('aria-label', 'Toggle historical timeline');
+    toggleBtn.setAttribute('aria-expanded', 'false');
+    this._toggleBtn = toggleBtn;
+    this.icon = createDomElement('span', 'maplibregl-ctrl-icon', toggleBtn);
+    this.icon.setAttribute('aria-hidden', 'true');
+    this.mobilePillLabel = createDomElement('span', 'date-mobile-pill-label', toggleBtn);
+    this.mobilePillLabel.innerText = 'Present';
+
+    const mobileHeader = createDomElement('div', 'date-mobile-header', this._container);
+    const mobileHeaderTitle = createDomElement('span', 'date-mobile-title', mobileHeader);
+    mobileHeaderTitle.innerText = 'Historical timeline';
+    const mobileHeaderActions = createDomElement('div', 'date-mobile-header-actions', mobileHeader);
+
+    const mobileCloseBtn = createDomElement('button', 'btn-close orm-popover-close', mobileHeaderActions);
+    mobileCloseBtn.type = 'button';
+    mobileCloseBtn.setAttribute('aria-label', 'Close historical timeline');
+    mobileCloseBtn.onclick = () => this.collapseMobile();
+
+    const scrubberRow = createDomElement('div', 'date-scrubber-row', this._container);
+
+    this.playBtn = createDomElement('button', 'date-play-btn', scrubberRow);
+    this.playBtn.type = 'button';
+    this.playBtn.innerText = '▶';
+    this.playBtn.title = 'Play historical timeline animation';
+    this.playBtn.setAttribute('aria-label', 'Play historical timeline animation');
+    this.playBtn.setAttribute('aria-pressed', 'false');
+    this.playBtn.onclick = () => this.togglePlay();
+
+    this.prevBtn = createDomElement('button', 'date-step-btn date-prev-btn', scrubberRow);
+    this.prevBtn.type = 'button';
+    this.prevBtn.innerText = '−';
+    this.prevBtn.title = 'Previous year';
+    this.prevBtn.setAttribute('aria-label', 'Previous year');
+    this.prevBtn.onclick = () => {
+      this.stopPlay();
+      const next = Math.max(1758, (this.showDate ?? defaultDate) - 1);
+      this.onExternalDateChange(next);
+      this.options.onChange(next);
     };
 
-    this.allDates = createDomElement('input', 'all-dates hide-mobile-show-desktop', this._container);
-    this.allDates.id = 'all-dates'
-    this.allDates.type = 'checkbox'
-    this.allDates.style = 'text-align: center;font-weight: bold;font-size: 0.9rem;vertical-align: middle;margin-right: .3rem;' // TODO
-    this.allDates.onchange = () => {
-      this.onExternalDateChange(this.allDates.checked ? 'all' : this.slider.valueAsNumber);
-      this.options.onChange(this.showAllDates ? 'all' : this.showDate);
-    }
-
-    this.label = createDomElement('label', 'all-dates-label hide-mobile-show-desktop', this._container);
-    this.label.innerText = 'All time'
-    this.label.htmlFor = 'all-dates'
-    this.label.style = 'text-align: center;font-weight: bold;font-size: 0.9rem;vertical-align: middle;margin-right: .5rem;' // TODO
-
-    this.slider = createDomElement('input', 'date-input hide-mobile-show-desktop', this._container);
-    this.slider.id = 'range'
-    this.slider.type = 'range'
-    this.slider.min = 1758
-    this.slider.max = defaultDate
-    this.slider.step = 1
+    this.slider = createDomElement('input', 'date-input', scrubberRow);
+    this.slider.id = 'range';
+    this.slider.type = 'range';
+    this.slider.min = 1758;
+    this.slider.max = defaultDate;
+    this.slider.step = 1;
+    this.slider.setAttribute('aria-label', 'Historical year');
     this.slider.onchange = () => {
+      this.stopPlay();
       this.onExternalDateChange(this.allDates.checked ? 'all' : this.slider.valueAsNumber);
       this.options.onChange(this.showAllDates ? 'all' : this.showDate);
-    }
+    };
     this.slider.oninput = () => {
+      this.stopPlay();
       this.onExternalDateChange(this.allDates.checked ? 'all' : this.slider.valueAsNumber);
-    }
+    };
 
-    this.dateDisplay = createDomElement('input', 'date-display hide-mobile-show-desktop', this._container);
-    this.dateDisplay.type = 'number'
-    this.dateDisplay.min = 1758
-    this.dateDisplay.max = defaultDate
-    this.dateDisplay.step = 1
+    this.nextBtn = createDomElement('button', 'date-step-btn date-next-btn', scrubberRow);
+    this.nextBtn.type = 'button';
+    this.nextBtn.innerText = '+';
+    this.nextBtn.title = 'Next year';
+    this.nextBtn.setAttribute('aria-label', 'Next year');
+    this.nextBtn.onclick = () => {
+      this.stopPlay();
+      const next = Math.min(defaultDate, (this.showDate ?? defaultDate) + 1);
+      this.onExternalDateChange(next);
+      this.options.onChange(next);
+    };
+
+    this.dateDisplay = createDomElement('input', 'date-display', scrubberRow);
+    this.dateDisplay.type = 'number';
+    this.dateDisplay.min = 1758;
+    this.dateDisplay.max = defaultDate;
+    this.dateDisplay.step = 1;
+    this.dateDisplay.setAttribute('aria-label', 'Selected year');
+    this.dateDisplay.title = 'Click to type a year (1758–present)';
+    this.dateDisplay.onfocus = () => {
+      this.stopPlay();
+      if (!this.showAllDates && this.dateDisplay.value === 'present') {
+        this.dateDisplay.type = 'number';
+        this.dateDisplay.value = String(defaultDate);
+        this.dateDisplay.select();
+      }
+    };
+    this.dateDisplay.onblur = () => {
+      if (!this.showAllDates) {
+        this.updateDisplay();
+      }
+    };
     this.dateDisplay.onchange = () => {
       if (this.dateDisplay.type === 'number') {
-        const value = Math.min(
-          this.dateDisplay.max,
-          Math.max(this.dateDisplay.min, this.dateDisplay.valueAsNumber),
-        );
-        this.onExternalDateChange(this.allDates.checked ? 'all' : value);
-        this.options.onChange(this.showAllDates ? 'all' : this.showDate);
+        const parsed = this.dateDisplay.valueAsNumber;
+        if (!Number.isNaN(parsed)) {
+          const value = Math.min(
+            Number(this.dateDisplay.max),
+            Math.max(Number(this.dateDisplay.min), parsed),
+          );
+          this.onExternalDateChange(this.allDates.checked ? 'all' : value);
+          this.options.onChange(this.showAllDates ? 'all' : this.showDate);
+        }
       } else {
-        const value = this.dateDisplay.value;
+        const value = this.dateDisplay.value.trim().toLowerCase();
         if (value === 'present') {
           this.onExternalDateChange(this.allDates.checked ? 'all' : defaultDate);
           this.options.onChange(this.showAllDates ? 'all' : defaultDate);
+        } else if (!Number.isNaN(parseInt(value, 10))) {
+          const clamped = clamp(parseInt(value, 10), 1758, defaultDate);
+          this.onExternalDateChange(clamped);
+          this.options.onChange(clamped);
         }
       }
-    }
+    };
     this.dateDisplay.oninput = () => {
       const value = this.dateDisplay.valueAsNumber;
-      if (this.dateDisplay.min <= value && value <= this.dateDisplay.max) {
+      if (Number(this.dateDisplay.min) <= value && value <= Number(this.dateDisplay.max)) {
         this.onExternalDateChange(this.allDates.checked ? 'all' : value);
         this.options.onChange(this.allDates.checked ? 'all' : value);
       }
-    }
+    };
+
+    // Footer row: All dates toggle + decade quick-jump presets
+    const footerRow = createDomElement('div', 'date-footer-row', this._container);
+
+    this.allDatesWrapper = createDomElement('span', 'all-dates-wrapper', footerRow);
+    this.allDates = createDomElement('input', 'all-dates form-check-input mt-0', this.allDatesWrapper);
+    this.allDates.id = 'all-dates';
+    this.allDates.type = 'checkbox';
+    this.allDates.onchange = () => {
+      this.stopPlay();
+      this.onExternalDateChange(this.allDates.checked ? 'all' : this.slider.valueAsNumber);
+      this.options.onChange(this.showAllDates ? 'all' : this.showDate);
+    };
+
+    this.label = createDomElement('label', 'all-dates-label', this.allDatesWrapper);
+    this.label.innerText = 'All';
+    this.label.htmlFor = 'all-dates';
+    this.label.title = 'Show all historical dates at once';
+
+    this.decadesContainer = createDomElement('div', 'date-decades', footerRow);
+    this.decadeButtons = [];
+    [
+      { label: '1850', value: 1850 },
+      { label: '1900', value: 1900 },
+      { label: '1950', value: 1950 },
+      { label: '2000', value: 2000 },
+      { label: 'Now', value: defaultDate },
+    ].forEach(({ label, value }) => {
+      const btn = createDomElement('button', 'date-decade-btn', this.decadesContainer);
+      btn.type = 'button';
+      btn.innerText = label;
+      btn.title = value === defaultDate ? 'Jump to present day' : `Jump to year ${value}`;
+      btn.onclick = () => {
+        this.stopPlay();
+        this.onExternalDateChange(value);
+        this.options.onChange(value);
+      };
+      this.decadeButtons.push({ btn, value });
+    });
+
+    toggleBtn.onclick = () => {
+      if (isMobileViewport()) {
+        if (this.isMobileExpanded()) {
+          this.collapseMobile();
+        } else {
+          this.expandMobile();
+        }
+      } else {
+        this.dateDisplay.focus();
+      }
+    };
 
     this.onExternalDateChange(this.options.initialSelection);
 
     return this._container;
   }
 
+  isMobileExpanded() {
+    return Boolean(this._dock && this._dock.classList.contains('mobile-expanded'));
+  }
+
+  expandMobile() {
+    if (!this._dock) {
+      return;
+    }
+    closeAllOverlays('timeline');
+    this._dock.classList.add('mobile-expanded');
+    if (this._toggleBtn) {
+      this._toggleBtn.setAttribute('aria-expanded', 'true');
+    }
+    syncSheetBackdrop();
+  }
+
+  collapseMobile() {
+    if (!this._dock) {
+      return;
+    }
+    this._dock.classList.remove('mobile-expanded');
+    if (this._toggleBtn) {
+      this._toggleBtn.setAttribute('aria-expanded', 'false');
+    }
+    syncSheetBackdrop();
+  }
+
+  togglePlay() {
+    if (this.playTimer) {
+      this.stopPlay();
+    } else {
+      this.startPlay();
+    }
+  }
+
+  startPlay() {
+    if (this.playTimer) {
+      return;
+    }
+    if (this.showAllDates || (this.showDate ?? defaultDate) >= defaultDate) {
+      this.onExternalDateChange(1850);
+      this.options.onChange(1850);
+    }
+    this.playBtn.classList.add('playing');
+    this.playBtn.innerText = '⏸';
+    this.playBtn.title = 'Pause timeline animation';
+    this.playBtn.setAttribute('aria-label', 'Pause timeline animation');
+    this.playBtn.setAttribute('aria-pressed', 'true');
+
+    this.playTimer = setInterval(() => {
+      const next = (this.showDate ?? 1850) + 1;
+      if (next >= defaultDate) {
+        this.onExternalDateChange(defaultDate);
+        this.options.onChange(defaultDate);
+        this.stopPlay();
+      } else {
+        this.onExternalDateChange(next);
+        this.options.onChange(next);
+      }
+    }, 450);
+  }
+
+  stopPlay() {
+    if (this.playTimer) {
+      clearInterval(this.playTimer);
+      this.playTimer = null;
+    }
+    if (this.playBtn) {
+      this.playBtn.classList.remove('playing');
+      this.playBtn.innerText = '▶';
+      this.playBtn.title = 'Play historical timeline animation';
+      this.playBtn.setAttribute('aria-label', 'Play historical timeline animation');
+      this.playBtn.setAttribute('aria-pressed', 'false');
+    }
+  }
+
   onRemove() {
-    removeDomElement(this._container);
+    this.stopPlay();
+    removeDomElement(this._dock || this._container);
     this._map = undefined;
   }
 
@@ -2073,7 +2811,7 @@ class DateControl {
   }
 
   isShown() {
-    this._container.classList.has('show');
+    return this._container.classList.contains('show');
   }
 
   show() {
@@ -2081,6 +2819,7 @@ class DateControl {
   }
 
   hide() {
+    this.stopPlay();
     this._container.classList.remove('show');
   }
 
@@ -2089,67 +2828,477 @@ class DateControl {
   }
 
   updateDisplay() {
-    if (this.isActive()) {
-      this.icon.classList.add('active')
-      this.dateDisplay.classList.add('active')
-    } else {
-      this.icon.classList.remove('active')
-      this.dateDisplay.classList.remove('active')
+    const active = this.isActive();
+    this.icon.classList.toggle('active', active);
+    this.dateDisplay.classList.toggle('active', active);
+
+    if (this.decadeButtons) {
+      this.decadeButtons.forEach(({ btn, value }) => {
+        const isCurrent = !this.showAllDates && (this.showDate ?? defaultDate) === value;
+        btn.classList.toggle('active', isCurrent);
+      });
     }
 
     if (this.showAllDates) {
       this.allDates.checked = true;
       this.slider.disabled = true;
-      // Leave the date slider value alone
+      this.prevBtn.disabled = true;
+      this.nextBtn.disabled = true;
+      this.dateDisplay.type = 'text';
+      this.dateDisplay.value = 'all';
       this.dateDisplay.disabled = true;
+      if (this.mobilePillLabel) {
+        this.mobilePillLabel.innerText = 'All years';
+        this.mobilePillLabel.classList.add('active');
+      }
     } else {
       this.allDates.checked = false;
       this.slider.disabled = false;
       this.slider.valueAsNumber = this.showDate ?? defaultDate;
-      this.slider.disabled = false;
+      this.prevBtn.disabled = (this.showDate ?? defaultDate) <= 1758;
+      this.nextBtn.disabled = (this.showDate ?? defaultDate) >= defaultDate;
       this.dateDisplay.disabled = false;
-    }
 
-    if (this.showAllDates) {
-      this.dateDisplay.type = 'text'
-      this.dateDisplay.value = 'all';
-      this.dateDisplay.disabled = true;
-    } else if (this.showDate === defaultDate) {
-      this.dateDisplay.type = 'text'
-      this.dateDisplay.value = 'present';
-      this.dateDisplay.disabled = true;
-    } else {
-      this.dateDisplay.type = 'number'
-      this.dateDisplay.value = this.showDate;
-      this.dateDisplay.disabled = false;
+      if (this.showDate === defaultDate && document.activeElement !== this.dateDisplay) {
+        this.dateDisplay.type = 'text';
+        this.dateDisplay.value = 'present';
+      } else {
+        this.dateDisplay.type = 'number';
+        this.dateDisplay.value = this.showDate;
+      }
+
+      if (this.mobilePillLabel) {
+        this.mobilePillLabel.innerText = this.showDate === defaultDate ? 'Present' : String(this.showDate);
+        this.mobilePillLabel.classList.toggle('active', this.showDate !== defaultDate);
+      }
     }
   }
 }
 
 class SearchControl {
+  constructor() {
+    this.mode = 'facilities';
+    this.scope = 'all';
+    this.lastResults = [];
+    this.debounceTimer = null;
+    this._documentClickHandler = event => {
+      if (this._container && !this._container.contains(event.target)) {
+        if (
+          isMobileViewport() ||
+          (this.lastResults.length === 0 && this.mode === 'facilities' && !this._input.value.trim())
+        ) {
+          this.collapse();
+        }
+      }
+    };
+  }
+
+  isExpanded() {
+    return Boolean(this._container && this._container.classList.contains('expanded'));
+  }
+
   onAdd(map) {
     this._map = map;
     this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-group-search');
-    const button = createDomElement('button', 'maplibregl-ctrl-search', this._container);
-    button.type = 'button';
-    button.title = 'Search for places'
-    button.onclick = _ => showSearch();
-    createDomElement('span', 'maplibregl-ctrl-icon', button);
-    const text = createDomElement('span', 'maplibregl-ctrl-icon-text d-none d-md-inline', button);
-    text.innerText = 'Search'
+    this._container.setAttribute('role', 'search');
+    this._container.setAttribute('aria-label', 'Search railway facilities and milestones');
 
-    this.hideResultsButton = createDomElement('button', 'maplibregl-ctrl-search-hide d-none', this._container);
-    this.hideResultsButton.type = 'button';
-    this.hideResultsButton.title = 'Hide search results from the map'
-    this.hideResultsButton.onclick = _ => hideSearchResults();
-    createDomElement('span', 'maplibregl-ctrl-icon', this.hideResultsButton);
-    const hideResultsButtonText = createDomElement('span', 'maplibregl-ctrl-icon-text d-none d-md-inline', this.hideResultsButton);
-    hideResultsButtonText.innerText = 'Hide search reults'
+    // Compact always-visible search bar
+    const bar = createDomElement('form', 'orm-search-bar', this._container);
+    bar.onsubmit = e => {
+      e.preventDefault();
+      if (this.debounceTimer) {
+        clearTimeout(this.debounceTimer);
+      }
+      this.expand();
+      if (this.mode === 'facilities') {
+        searchForFacilities(this.scope, this._input.value, configuredLanguage());
+      } else {
+        searchForMilestones(this._milestoneRefInput.value, this._milestonePosInput.value);
+      }
+    };
+
+    const leadingIcon = createDomElement('span', 'orm-search-leading-icon', bar);
+    leadingIcon.setAttribute('aria-hidden', 'true');
+
+    this._input = createDomElement('input', 'orm-search-input', bar);
+    this._input.type = 'search';
+    this._input.placeholder = 'Search stations, refs… (/)';
+    this._input.setAttribute('aria-label', 'Search railway stations or references');
+    this._input.autocomplete = 'off';
+    this._input.onfocus = () => {
+      this.expand();
+      if (!this._input.value.trim() && this.lastResults.length === 0 && this.mode === 'facilities') {
+        this._renderRecentSearches();
+      }
+    };
+    this._input.oninput = () => {
+      const value = this._input.value;
+      this._updateBarButtons();
+      if (this.mode !== 'facilities') {
+        this._setMode('facilities');
+      }
+      if (this.debounceTimer) {
+        clearTimeout(this.debounceTimer);
+      }
+      if (value.trim().length >= 2) {
+        this.expand();
+        this.debounceTimer = setTimeout(() => {
+          searchForFacilities(this.scope, value, configuredLanguage());
+        }, 300);
+      } else if (value.trim().length === 0) {
+        this.clearResults(false);
+        this._renderRecentSearches();
+      }
+    };
+
+    this._clearBtn = createDomElement('button', 'orm-search-bar-btn d-none', bar);
+    this._clearBtn.type = 'button';
+    this._clearBtn.title = 'Clear search and markers';
+    this._clearBtn.setAttribute('aria-label', 'Clear search and markers');
+    this._clearBtn.innerText = '✕';
+    this._clearBtn.onclick = () => {
+      this._input.value = '';
+      this._milestoneRefInput.value = '';
+      this._milestonePosInput.value = '';
+      this.clearResults(false);
+      this._renderRecentSearches();
+      this._input.focus();
+    };
+
+    this._toggleBtn = createDomElement('button', 'orm-search-bar-btn', bar);
+    this._toggleBtn.type = 'button';
+    this._toggleBtn.title = 'Expand or collapse search panel';
+    this._toggleBtn.setAttribute('aria-label', 'Expand or collapse search panel');
+    this._toggleBtn.setAttribute('aria-expanded', 'false');
+    this._toggleBtn.innerText = '▾';
+    this._toggleBtn.onclick = () => {
+      if (this._container.classList.contains('expanded')) {
+        this.collapse();
+      } else {
+        this.expand();
+        if (this.lastResults.length === 0 && this.mode === 'facilities' && !this._input.value.trim()) {
+          this._renderRecentSearches();
+        }
+      }
+    };
+
+    // Expandable panel beneath the bar
+    this._panel = createDomElement('div', 'orm-search-panel', this._container);
+
+    const controlsRow = createDomElement('div', 'orm-search-controls-row', this._panel);
+
+    const modeTabs = createDomElement('div', 'orm-search-mode-tabs', controlsRow);
+    modeTabs.setAttribute('role', 'tablist');
+    modeTabs.setAttribute('aria-label', 'Search mode');
+
+    this._facilitiesTabBtn = createDomElement('button', 'orm-search-mode-btn active', modeTabs);
+    this._facilitiesTabBtn.type = 'button';
+    this._facilitiesTabBtn.setAttribute('role', 'tab');
+    this._facilitiesTabBtn.setAttribute('aria-selected', 'true');
+    this._facilitiesTabBtn.innerText = 'Facilities';
+    this._facilitiesTabBtn.onclick = () => this._setMode('facilities');
+
+    this._milestonesTabBtn = createDomElement('button', 'orm-search-mode-btn', modeTabs);
+    this._milestonesTabBtn.type = 'button';
+    this._milestonesTabBtn.setAttribute('role', 'tab');
+    this._milestonesTabBtn.setAttribute('aria-selected', 'false');
+    this._milestonesTabBtn.innerText = 'Milestones';
+    this._milestonesTabBtn.onclick = () => this._setMode('milestones');
+
+    this._scopePills = createDomElement('div', 'orm-search-scope-pills', controlsRow);
+    this._scopePills.setAttribute('role', 'group');
+    this._scopePills.setAttribute('aria-label', 'Facility search filter');
+    this._scopeButtons = {};
+    [
+      {value: 'all', label: 'All'},
+      {value: 'name', label: 'Name'},
+      {value: 'ref', label: 'Ref'},
+    ].forEach(({value, label}) => {
+      const btn = createDomElement('button', `orm-scope-pill${this.scope === value ? ' active' : ''}`, this._scopePills);
+      btn.type = 'button';
+      btn.innerText = label;
+      btn.setAttribute('aria-pressed', String(this.scope === value));
+      btn.onclick = () => {
+        this.scope = value;
+        Object.entries(this._scopeButtons).forEach(([k, b]) => {
+          const isAct = k === value;
+          b.classList.toggle('active', isAct);
+          b.setAttribute('aria-pressed', String(isAct));
+        });
+        if (this._input.value.trim().length >= 2) {
+          searchForFacilities(this.scope, this._input.value, configuredLanguage());
+        }
+      };
+      this._scopeButtons[value] = btn;
+    });
+
+    // Milestone search inline form
+    this._milestoneForm = createDomElement('form', 'orm-milestone-form d-none', this._panel);
+    this._milestoneForm.onsubmit = e => {
+      e.preventDefault();
+      searchForMilestones(this._milestoneRefInput.value, this._milestonePosInput.value);
+    };
+
+    this._milestoneRefInput = createDomElement('input', 'form-control form-control-sm', this._milestoneForm);
+    this._milestoneRefInput.type = 'text';
+    this._milestoneRefInput.placeholder = 'Line ref (6020)';
+    this._milestoneRefInput.setAttribute('aria-label', 'Line reference');
+    this._milestoneRefInput.required = true;
+
+    this._milestonePosInput = createDomElement('input', 'form-control form-control-sm', this._milestoneForm);
+    this._milestonePosInput.type = 'number';
+    this._milestonePosInput.step = '0.1';
+    this._milestonePosInput.placeholder = 'Pos (22.7)';
+    this._milestonePosInput.setAttribute('aria-label', 'Milestone position');
+    this._milestonePosInput.required = true;
+
+    const milestoneSubmit = createDomElement('button', 'btn btn-success btn-sm', this._milestoneForm);
+    milestoneSubmit.type = 'submit';
+    milestoneSubmit.innerText = 'Go';
+
+    // Results & recent area
+    this._resultsArea = createDomElement('div', 'orm-search-results-area', this._panel);
+    this._resultsArea.setAttribute('aria-live', 'polite');
+    this._resultsArea.setAttribute('aria-atomic', 'true');
+
+    document.addEventListener('click', this._documentClickHandler);
+    this._updateBarButtons();
 
     return this._container;
   }
 
+  _setMode(mode) {
+    this.mode = mode;
+    const isFac = mode === 'facilities';
+    this._facilitiesTabBtn.classList.toggle('active', isFac);
+    this._facilitiesTabBtn.setAttribute('aria-selected', String(isFac));
+    this._milestonesTabBtn.classList.toggle('active', !isFac);
+    this._milestonesTabBtn.setAttribute('aria-selected', String(!isFac));
+    this._scopePills.classList.toggle('d-none', !isFac);
+    this._milestoneForm.classList.toggle('d-none', isFac);
+    this.clearResults(false);
+    if (isFac) {
+      this._input.focus();
+      if (!this._input.value.trim()) {
+        this._renderRecentSearches();
+      }
+    } else {
+      this._milestoneRefInput.focus();
+    }
+  }
+
+  _updateBarButtons() {
+    const hasContent = Boolean(this._input.value.trim() || this.lastResults.length > 0);
+    this._clearBtn.classList.toggle('d-none', !hasContent);
+    const expanded = this._container.classList.contains('expanded');
+    this._toggleBtn.setAttribute('aria-expanded', String(expanded));
+    this._toggleBtn.innerText = expanded ? '▴' : '▾';
+  }
+
+  expand() {
+    closeAllOverlays('search');
+    this._container.classList.add('expanded');
+    if (mapContainer) {
+      mapContainer.classList.add('orm-search-open');
+    }
+    this._updateBarButtons();
+    syncSheetBackdrop();
+  }
+
+  collapse() {
+    this._container.classList.remove('expanded');
+    if (mapContainer) {
+      mapContainer.classList.remove('orm-search-open');
+    }
+    this._updateBarButtons();
+    syncSheetBackdrop();
+  }
+
+  focusSearch() {
+    this.expand();
+    if (this.mode === 'facilities') {
+      this._input.focus();
+      this._input.select();
+      if (!this._input.value.trim() && this.lastResults.length === 0) {
+        this._renderRecentSearches();
+      }
+    } else {
+      this._milestoneRefInput.focus();
+      this._milestoneRefInput.select();
+    }
+  }
+
+  showLoading() {
+    this.expand();
+    this._resultsArea.replaceChildren();
+    const wrapper = createDomElement('div', 'd-flex align-items-center gap-2 text-body-secondary py-2 px-1 small', this._resultsArea);
+    const spinner = createDomElement('span', 'spinner-border spinner-border-sm', wrapper);
+    spinner.setAttribute('aria-hidden', 'true');
+    const label = createDomElement('span', undefined, wrapper);
+    label.innerText = 'Searching…';
+  }
+
+  showError(message) {
+    this.expand();
+    this._resultsArea.replaceChildren();
+    const alert = createDomElement('div', 'alert alert-danger py-2 px-3 mb-0 small', this._resultsArea);
+    alert.setAttribute('role', 'alert');
+    alert.innerText = message;
+  }
+
+  _renderRecentSearches() {
+    this._resultsArea.replaceChildren();
+    const recents = readRecentSearches();
+    if (recents.length === 0) {
+      const hint = createDomElement('p', 'text-body-secondary small mb-0 px-1 py-1', this._resultsArea);
+      hint.innerText = 'Type a station name, code (e.g. EAHS), or UIC number to search.';
+      return;
+    }
+
+    const header = createDomElement('div', 'orm-search-recent-header', this._resultsArea);
+    const headerLabel = createDomElement('span', undefined, header);
+    headerLabel.innerText = 'Recent';
+    const clearRecentBtn = createDomElement('button', 'orm-search-recent-clear', header);
+    clearRecentBtn.type = 'button';
+    clearRecentBtn.innerText = 'Clear';
+    clearRecentBtn.onclick = () => {
+      clearRecentSearches();
+      this._renderRecentSearches();
+    };
+
+    const list = createDomElement('div', 'orm-search-results-list', this._resultsArea);
+    recents.forEach(item => {
+      const btn = createDomElement('button', 'orm-search-result-item', list);
+      btn.type = 'button';
+      btn.onclick = () => {
+        map.easeTo({center: [item.latitude, item.longitude], zoom: 15});
+        if (isMobileViewport()) {
+          this.collapse();
+        }
+      };
+
+      if (item.icon) {
+        const iconWrap = createDomElement('span', 'orm-search-result-icon', btn);
+        iconWrap.setAttribute('aria-hidden', 'true');
+        iconWrap.innerHTML = item.icon;
+      }
+
+      const body = createDomElement('div', 'orm-search-result-body', btn);
+      const title = createDomElement('div', 'orm-search-result-title', body);
+      title.innerText = item.label;
+      if (item.typeLabel) {
+        const meta = createDomElement('div', 'orm-search-result-meta', body);
+        const typeBadge = createDomElement('span', 'badge bg-body-secondary text-body-secondary border fw-normal', meta);
+        typeBadge.innerText = item.typeLabel;
+      }
+    });
+  }
+
+  renderResults(results) {
+    this.expand();
+    this.registerLastSearchResults(results);
+    this._resultsArea.replaceChildren();
+
+    const bounds = results.length > 0
+      ? results.reduce(
+        (acc, result) => acc.extend({lat: result.longitude, lon: result.latitude}),
+        new maplibregl.LngLatBounds({lat: results[0].longitude, lon: results[0].latitude})
+      ).toArray()
+      : null;
+
+    const header = createDomElement('div', 'orm-search-results-header', this._resultsArea);
+    const countBadge = createDomElement('span', 'badge rounded-pill bg-body-secondary text-body border', header);
+    countBadge.innerText = `${results.length} result${results.length === 1 ? '' : 's'}`;
+
+    if (results.length === 0) {
+      const emptyHint = createDomElement('p', 'text-body-secondary small mb-0 px-1 pt-1', this._resultsArea);
+      emptyHint.innerText = 'No matches found. Try another spelling or switch between All, Name, and Ref.';
+      return;
+    }
+
+    const actions = createDomElement('div', 'orm-search-results-actions', header);
+
+    const showOnMapBtn = createDomElement('button', 'btn btn-sm btn-primary d-inline-flex align-items-center gap-1', actions);
+    showOnMapBtn.type = 'button';
+    showOnMapBtn.onclick = () => viewSearchResultsOnMap(bounds);
+    showOnMapBtn.innerHTML = '<svg width="12" height="12" viewBox="-4 0 36 36" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><path d="M14 0c7.732 0 14 5.641 14 12.6C28 23.963 14 36 14 36S0 24.064 0 12.6C0 5.641 6.268 0 14 0Z" fill="white"/><circle fill="var(--bs-primary)" fill-rule="nonzero" cx="14" cy="14" r="7"/></g></svg>';
+    const showOnMapText = createDomElement('span', undefined, showOnMapBtn);
+    showOnMapText.innerText = 'Show on map';
+
+    const clearMarkersBtn = createDomElement('button', 'btn btn-sm btn-outline-secondary', actions);
+    clearMarkersBtn.type = 'button';
+    clearMarkersBtn.title = 'Clear search results from map';
+    clearMarkersBtn.innerText = 'Clear';
+    clearMarkersBtn.onclick = () => {
+      this._input.value = '';
+      this.clearResults(true);
+    };
+
+    const listGroup = createDomElement('div', 'orm-search-results-list', this._resultsArea);
+    const catalog = (features ?? {}).station_references ?? {};
+    const sortKey = value => ((catalog.features ?? {})[value] ?? {}).index ?? Number.MAX_SAFE_INTEGER;
+
+    results.forEach(result => {
+      const itemBtn = createDomElement('button', 'orm-search-result-item', listGroup);
+      itemBtn.type = 'button';
+      itemBtn.onclick = () => {
+        listGroup.querySelectorAll('.orm-search-result-item.selected').forEach(el => el.classList.remove('selected'));
+        itemBtn.classList.add('selected');
+        saveRecentSearch({
+          label: result.label,
+          latitude: result.latitude,
+          longitude: result.longitude,
+          typeLabel: result.typeLabel,
+          icon: result.icon,
+        });
+        map.easeTo({center: [result.latitude, result.longitude], zoom: 15});
+        if (isMobileViewport()) {
+          this.collapse();
+        }
+      };
+
+      if (result.icon) {
+        const iconWrap = createDomElement('span', 'orm-search-result-icon', itemBtn);
+        iconWrap.setAttribute('aria-hidden', 'true');
+        iconWrap.innerHTML = result.icon;
+      }
+
+      const body = createDomElement('div', 'orm-search-result-body', itemBtn);
+      const title = createDomElement('div', 'orm-search-result-title', body);
+      title.innerText = result.label;
+
+      const sortedRefs = Object.entries(result.references)
+        .toSorted(([keyA], [keyB]) => naturalSort(sortKey(keyA), sortKey(keyB)));
+
+      if (result.typeLabel || sortedRefs.length > 0) {
+        const meta = createDomElement('div', 'orm-search-result-meta', body);
+
+        if (result.typeLabel) {
+          const typeBadge = createDomElement('span', 'badge bg-body-secondary text-body-secondary border fw-normal', meta);
+          typeBadge.innerText = result.typeLabel;
+        }
+
+        sortedRefs.forEach(([key, ref]) => {
+          const refBadge = createDomElement('span', 'badge bg-secondary fw-normal', meta);
+          const refName = ((catalog.features ?? {})[key] ?? {}).name ?? key;
+          refBadge.innerText = `${refName}: ${ref}`;
+        });
+      }
+    });
+  }
+
+  clearResults(shouldCollapse = false) {
+    this.registerLastSearchResults([]);
+    this._resultsArea.replaceChildren();
+    if (shouldCollapse) {
+      this.collapse();
+    }
+    this._updateBarButtons();
+  }
+
   registerLastSearchResults(results) {
+    this.lastResults = results;
     const data = {
       type: 'FeatureCollection',
       features: results.map(result => ({
@@ -2167,57 +3316,76 @@ class SearchControl {
       searchSource.setData(data);
     }
 
-    if (results.length > 0) {
-      this._container.classList.add('has-results')
-      this.hideResultsButton.classList.remove('d-none')
-    } else {
-      this._container.classList.remove('has-results')
-      this.hideResultsButton.classList.add('d-none')
-    }
+    this._container.classList.toggle('has-results', results.length > 0);
+    this._updateBarButtons();
   }
 
   onRemove() {
+    document.removeEventListener('click', this._documentClickHandler);
     removeDomElement(this._container);
     this._map = undefined;
   }
 }
 
 class RouteControl {
+  constructor() {
+    this.activeRouteId = null;
+    this.activeRouteLabel = null;
+  }
+
   onAdd(map) {
     this._map = map;
     this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-group-route d-none');
-    const button = createDomElement('button', 'maplibregl-ctrl-route', this._container);
-    button.type = 'button';
-    button.title = 'Hide the route on the map'
-    button.onclick = _ => this.clearRoute();
-    createDomElement('span', 'maplibregl-ctrl-icon', button);
-    const text = createDomElement('span', 'maplibregl-ctrl-icon-text d-none d-md-inline', button);
-    text.innerText = 'Hide route'
+    this._button = createDomElement('button', 'maplibregl-ctrl-route', this._container);
+    this._button.type = 'button';
+    this._button.title = 'Hide the route on the map';
+    this._button.setAttribute('aria-label', 'Hide the route on the map');
+    this._button.onclick = _ => this.clearRoute();
+    const icon = createDomElement('span', 'maplibregl-ctrl-icon', this._button);
+    icon.setAttribute('aria-hidden', 'true');
+    this._text = createDomElement('span', 'maplibregl-ctrl-icon-text', this._button);
+    this._text.innerText = 'Hide route';
 
     return this._container;
   }
 
-  showRoute(routeId) {
-    const routeSource = this._map.getSource('route')
-    const routeStopsSource = this._map.getSource('route_stops')
+  showRoute(routeId, routeLabel) {
+    const routeSource = this._map.getSource('route');
+    const routeStopsSource = this._map.getSource('route_stops');
 
     if (routeSource && routeStopsSource) {
       if (routeId) {
-        routeSource.setData(`${location.origin}/api/route/${routeId}`)
-        routeStopsSource.setData(`${location.origin}/api/route/stops/${routeId}`)
+        this.activeRouteId = routeId;
+        this.activeRouteLabel = routeLabel || null;
+        routeSource.setData(`${location.origin}/api/route/${routeId}`);
+        routeStopsSource.setData(`${location.origin}/api/route/stops/${routeId}`);
 
+        this._text.innerText = routeLabel ? `Hide: ${routeLabel}` : 'Hide route';
+        this._button.title = routeLabel ? `Hide route "${routeLabel}"` : 'Hide the route on the map';
+        this._button.setAttribute('aria-label', this._button.title);
         this._container.classList.remove('d-none');
       } else {
+        this.activeRouteId = null;
+        this.activeRouteLabel = null;
         routeSource.setData(emptyGeoJsonData);
         routeStopsSource.setData(emptyGeoJsonData);
 
+        this._text.innerText = 'Hide route';
+        this._button.title = 'Hide the route on the map';
+        this._button.setAttribute('aria-label', 'Hide the route on the map');
         this._container.classList.add('d-none');
       }
+
+      document.querySelectorAll('.popup-list-row[data-route-id]').forEach(btn => {
+        const isSelected = Boolean(this.activeRouteId && btn.dataset.routeId === String(this.activeRouteId));
+        btn.classList.toggle('active-route', isSelected);
+        btn.setAttribute('aria-pressed', String(isSelected));
+      });
     }
   }
 
   clearRoute() {
-    this.showRoute(null)
+    this.showRoute(null);
   }
 
   onRemove() {
@@ -2226,28 +3394,58 @@ class RouteControl {
   }
 }
 
-class EditControl {
+class MapToolsControl {
   onAdd(map) {
     this._map = map;
-    this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group');
-    const button = createDomElement('button', 'maplibregl-ctrl-edit', this._container);
-    button.type = 'button';
-    button.title = 'Edit map data'
-    button.onclick = _ => {
-      const editor = configuration.editor ?? defaultConfiguration.editor
+    this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-group-tools');
+
+    const shareButton = createDomElement('button', 'maplibregl-ctrl-share', this._container);
+    shareButton.type = 'button';
+    shareButton.title = 'Copy link to current map view';
+    shareButton.setAttribute('aria-label', 'Copy link to current map view');
+    shareButton.onclick = () => {
+      const url = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url)
+          .then(() => showToast('Map link copied to clipboard'))
+          .catch(() => showToast('Copy the URL from your address bar'));
+      } else {
+        showToast('Copy the URL from your address bar');
+      }
+    };
+    const shareIcon = createDomElement('span', 'maplibregl-ctrl-icon', shareButton);
+    shareIcon.setAttribute('aria-hidden', 'true');
+
+    const editButton = createDomElement('button', 'maplibregl-ctrl-edit', this._container);
+    editButton.type = 'button';
+    editButton.title = 'Edit map data in OSM editor';
+    editButton.setAttribute('aria-label', 'Edit map data');
+    editButton.onclick = _ => {
+      const editor = configuration.editor ?? defaultConfiguration.editor;
       if (editor === 'josm') {
         const bounds = this._map.getBounds();
-        const josmUrl = `http://localhost:8111/load_and_zoom?left=${bounds.getWest()}&right=${bounds.getEast()}&top=${bounds.getNorth()}&bottom=${bounds.getSouth()}`
-        openJOSM(josmUrl)
+        const josmUrl = `http://localhost:8111/load_and_zoom?left=${bounds.getWest()}&right=${bounds.getEast()}&top=${bounds.getNorth()}&bottom=${bounds.getSouth()}`;
+        openJOSM(josmUrl);
       } else {
         const domain = selectedDate !== 'all' && selectedDate < defaultDate
           ? 'https://www.openhistoricalmap.org'
           : 'https://www.openstreetmap.org';
 
-        window.open(`${domain}/edit#map=${Math.round(this._map.getZoom()) + 1}/${this._map.getCenter().lat}/${this._map.getCenter().lng}`, '_blank');
+        window.open(`${domain}/edit#map=${Math.round(this._map.getZoom()) + 1}/${this._map.getCenter().lat}/${this._map.getCenter().lng}`, '_blank', 'noopener,noreferrer');
       }
-    }
-    createDomElement('span', 'maplibregl-ctrl-icon', button);
+    };
+    const editIcon = createDomElement('span', 'maplibregl-ctrl-icon', editButton);
+    editIcon.setAttribute('aria-hidden', 'true');
+
+    const configButton = createDomElement('button', 'maplibregl-ctrl-configuration', this._container);
+    configButton.type = 'button';
+    configButton.title = 'Map configuration';
+    configButton.setAttribute('aria-label', 'Open map configuration');
+    configButton.onclick = _ => showConfiguration();
+    const configIcon = createDomElement('span', 'maplibregl-ctrl-icon', configButton);
+    configIcon.setAttribute('aria-hidden', 'true');
+    const newsMarker = createDomElement('span', 'news-marker', configButton);
+    newsMarker.setAttribute('aria-hidden', 'true');
 
     return this._container;
   }
@@ -2258,23 +3456,43 @@ class EditControl {
   }
 }
 
-class ConfigurationControl {
-  onAdd(map) {
-    this._map = map;
-    this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group');
-    const button = createDomElement('button', 'maplibregl-ctrl-configuration', this._container);
-    button.type = 'button';
-    button.title = 'Configure the map'
-    button.onclick = _ => showConfiguration('general')
-    createDomElement('span', 'maplibregl-ctrl-icon', button);
+const LEGEND_ROW_HEIGHT = 36;
+const LEGEND_BOTTOM_PAD = 12;
+const LEGEND_ZOOM = 16;
+const LEGEND_DEG_PER_PX = 360 / (512 * Math.pow(2, LEGEND_ZOOM));
 
-    return this._container;
+function legendSectionTitleForSourceLayer(sourceLayer) {
+  if (/railway_line|transport_lines|route_lines/.test(sourceLayer)) {
+    return 'Tracks';
   }
-
-  onRemove() {
-    removeDomElement(this._container);
-    this._map = undefined;
+  if (/station|stop_position|interlocking|transport_points/.test(sourceLayer)) {
+    return 'Stations & Stops';
   }
+  if (/platform/.test(sourceLayer)) {
+    return 'Platforms';
+  }
+  if (/switch/.test(sourceLayer)) {
+    return 'Switches';
+  }
+  if (/signal_box/.test(sourceLayer)) {
+    return 'Signal Boxes';
+  }
+  if (/signal/.test(sourceLayer)) {
+    return 'Signals';
+  }
+  if (/catenary/.test(sourceLayer)) {
+    return 'Catenaries';
+  }
+  if (/substation/.test(sourceLayer)) {
+    return 'Substations';
+  }
+  if (/points_of_interest|level_crossing/.test(sourceLayer)) {
+    return 'Points of Interest';
+  }
+  if (/diagnostic/.test(sourceLayer)) {
+    return 'Diagnostics';
+  }
+  return 'Map Features';
 }
 
 class LegendControl {
@@ -2283,13 +3501,14 @@ class LegendControl {
     this.map = null;
     this._container = null;
     this.legend = null;
-    this.legendMapContainer = null;
+    this.legendFilterText = '';
     this.legendState = {
       zoom: null,
       style: null,
       mapGlobalState: {},
       legendConfiguration: this.options.initialLegendConfiguration,
       legendCountry: this.options.initialLegendCountry,
+      legendFilterText: '',
       keyedSourcesAndFeaturesInView: {},
     };
 
@@ -2299,98 +3518,204 @@ class LegendControl {
   onAdd(map) {
     this.map = map;
     this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group');
-    const button = createDomElement('button', 'maplibregl-ctrl-legend', this._container);
-    button.type = 'button';
-    button.title = 'Show/hide map legend';
-    createDomElement('span', 'maplibregl-ctrl-icon', button);
-    const text = createDomElement('span', 'maplibregl-ctrl-icon-text d-none d-md-inline', button);
-    text.innerText = 'Legend'
+    this._button = createDomElement('button', 'maplibregl-ctrl-legend', this._container);
+    this._button.type = 'button';
+    this._button.title = 'Show/hide map legend';
+    this._button.setAttribute('aria-label', 'Show or hide map legend');
+    this._button.setAttribute('aria-expanded', 'false');
+    const icon = createDomElement('span', 'maplibregl-ctrl-icon', this._button);
+    icon.setAttribute('aria-hidden', 'true');
+    const text = createDomElement('span', 'maplibregl-ctrl-icon-text d-none d-md-inline', this._button);
+    text.innerText = 'Legend';
 
-    button.onclick = () => this.toggleLegend();
+    this._button.onclick = () => this.toggleLegend();
 
-    this.legendContainer = createDomElement('div', 'legend-container', this._container)
-    const legendMapConfiguration = createDomElement('form', 'legend-map-configuration', this.legendContainer)
+    this.legendContainer = createDomElement('div', 'legend-container', ormOverlayRoot || this._container);
+    this.legendContainer.setAttribute('role', 'region');
+    this.legendContainer.setAttribute('aria-label', 'Map legend');
 
-    const legendTitle = createDomElement('span', undefined, legendMapConfiguration)
-    legendTitle.innerText = 'Show'
+    const legendHeader = createDomElement('div', 'legend-header', this.legendContainer);
+    const headerLeft = createDomElement('div', 'legend-header-left', legendHeader);
+    const legendHeaderTitle = createDomElement('h2', 'legend-header-title', headerLeft);
+    legendHeaderTitle.innerText = 'Legend';
+    this.legendCountBadge = createDomElement('span', 'legend-count-badge d-none', headerLeft);
+    const legendCloseBtn = createDomElement('button', 'btn-close', legendHeader);
+    legendCloseBtn.type = 'button';
+    legendCloseBtn.setAttribute('aria-label', 'Close legend');
+    legendCloseBtn.onclick = () => this.hideLegend();
 
-    const legendAll = createDomElement('div', 'form-check form-check-inline', legendMapConfiguration)
-    const legendAllControl = createDomElement('input', 'form-check-input', legendAll)
-    legendAllControl.type = 'radio'
-    legendAllControl.name = 'legendContent'
-    legendAllControl.value = 'all'
-    legendAllControl.id = 'legendContentAll'
-    legendAllControl.checked = this.options.initialLegendConfiguration === 'all'
-    const legendAllLabel = createDomElement('label', 'form-check-label', legendAll)
-    legendAllLabel.htmlFor = 'legendContentAll'
-    legendAllLabel.innerText = 'all'
+    const legendMapConfiguration = createDomElement('form', 'legend-map-configuration', this.legendContainer);
+    legendMapConfiguration.onsubmit = () => false;
 
-    const legendInView = createDomElement('div', 'form-check form-check-inline', legendMapConfiguration)
-    const legendInViewControl = createDomElement('input', 'form-check-input', legendInView)
-    legendInViewControl.type = 'radio'
-    legendInViewControl.name = 'legendContent'
-    legendInViewControl.value = 'inView'
-    legendInViewControl.id = 'legendContentInView'
-    legendInViewControl.checked = this.options.initialLegendConfiguration === 'inView'
-    const legendInViewLabel = createDomElement('label', 'form-check-label', legendInView)
-    legendInViewLabel.innerText = 'in view'
-    legendInViewLabel.htmlFor = 'legendContentInView'
+    const legendTitle = createDomElement('span', 'fw-semibold text-body-secondary', legendMapConfiguration);
+    legendTitle.innerText = 'Show:';
 
-    const legendCountry = createDomElement('div', 'form-check form-check-inline', legendMapConfiguration)
-    const legendCountryControl = createDomElement('input', 'form-check-input', legendCountry)
-    legendCountryControl.type = 'radio'
-    legendCountryControl.name = 'legendContent'
-    legendCountryControl.value = 'country'
-    legendCountryControl.id = 'legendContentCountry'
-    legendCountryControl.checked = this.options.initialLegendConfiguration === 'country'
-    const legendCountryLabel = createDomElement('label', 'form-check-label', legendCountry)
-    legendCountryLabel.innerText = 'country: '
-    legendCountryLabel.htmlFor = 'legendContentCountry'
+    const legendAll = createDomElement('div', 'form-check form-check-inline', legendMapConfiguration);
+    const legendAllControl = createDomElement('input', 'form-check-input', legendAll);
+    legendAllControl.type = 'radio';
+    legendAllControl.name = 'legendContent';
+    legendAllControl.value = 'all';
+    legendAllControl.id = 'legendContentAll';
+    legendAllControl.checked = this.options.initialLegendConfiguration === 'all';
+    const legendAllLabel = createDomElement('label', 'form-check-label', legendAll);
+    legendAllLabel.htmlFor = 'legendContentAll';
+    legendAllLabel.innerText = 'All';
 
-    this.legendCountrySelection = createDomElement('select', 'form-select form-select-sm country-select', legendMapConfiguration)
-    this.legendCountrySelection.disabled = this.options.initialLegendConfiguration !== 'country';
+    const legendInView = createDomElement('div', 'form-check form-check-inline', legendMapConfiguration);
+    const legendInViewControl = createDomElement('input', 'form-check-input', legendInView);
+    legendInViewControl.type = 'radio';
+    legendInViewControl.name = 'legendContent';
+    legendInViewControl.value = 'inView';
+    legendInViewControl.id = 'legendContentInView';
+    legendInViewControl.checked = this.options.initialLegendConfiguration === 'inView';
+    const legendInViewLabel = createDomElement('label', 'form-check-label', legendInView);
+    legendInViewLabel.innerText = 'In view';
+    legendInViewLabel.htmlFor = 'legendContentInView';
+
+    const legendCountry = createDomElement('div', 'form-check form-check-inline', legendMapConfiguration);
+    const legendCountryControl = createDomElement('input', 'form-check-input', legendCountry);
+    legendCountryControl.type = 'radio';
+    legendCountryControl.name = 'legendContent';
+    legendCountryControl.value = 'country';
+    legendCountryControl.id = 'legendContentCountry';
+    legendCountryControl.checked = this.options.initialLegendConfiguration === 'country';
+    const legendCountryLabel = createDomElement('label', 'form-check-label', legendCountry);
+    legendCountryLabel.innerText = 'Country';
+    legendCountryLabel.htmlFor = 'legendContentCountry';
+
+    this.legendCountrySelection = createDomElement('select', 'form-select form-select-sm country-select', legendMapConfiguration);
+    this.legendCountrySelection.setAttribute('aria-label', 'Filter legend by country');
+    const isCountryMode = this.options.initialLegendConfiguration === 'country';
+    this.legendCountrySelection.disabled = !isCountryMode;
+    this.legendCountrySelection.classList.toggle('d-none', !isCountryMode);
 
     legendAllControl.onchange = () => {
-      this.legendCountrySelection.value = null
-      this.legendCountrySelection.disabled = 'disabled'
-      this.options.onLegendConfigurationChange('all', null)
-      this.generateLegendEventHandler()
-    }
+      this.legendCountrySelection.value = null;
+      this.legendCountrySelection.disabled = true;
+      this.legendCountrySelection.classList.add('d-none');
+      this.options.onLegendConfigurationChange('all', null);
+      this.generateLegendEventHandler();
+    };
     legendInViewControl.onchange = () => {
-      this.legendCountrySelection.value = null
-      this.legendCountrySelection.disabled = 'disabled'
-      this.options.onLegendConfigurationChange('inView', null)
-      this.generateLegendEventHandler()
-    }
+      this.legendCountrySelection.value = null;
+      this.legendCountrySelection.disabled = true;
+      this.legendCountrySelection.classList.add('d-none');
+      this.options.onLegendConfigurationChange('inView', null);
+      this.generateLegendEventHandler();
+    };
     legendCountryControl.onchange = () => {
       const firstCountryOption = this.legendCountrySelection.firstElementChild;
       this.legendCountrySelection.value = firstCountryOption ? firstCountryOption.value : null;
-      this.legendCountrySelection.disabled = null
-      this.options.onLegendConfigurationChange('country', this.legendCountrySelection.value)
-      this.generateLegendEventHandler()
-    }
+      this.legendCountrySelection.disabled = false;
+      this.legendCountrySelection.classList.remove('d-none');
+      this.options.onLegendConfigurationChange('country', this.legendCountrySelection.value);
+      this.generateLegendEventHandler();
+    };
     this.legendCountrySelection.onchange = () => {
-      this.options.onLegendConfigurationChange('country', this.legendCountrySelection.value)
-      this.generateLegendEventHandler()
-    }
+      this.options.onLegendConfigurationChange('country', this.legendCountrySelection.value);
+      this.generateLegendEventHandler();
+    };
 
-    const legendMapContainer = createDomElement('div', 'legend-map-container', this.legendContainer)
-    this.legendMapRoot = createDomElement('div', 'legend-map', legendMapContainer)
+    // Accessible live text filter bar
+    const filterBar = createDomElement('div', 'legend-filter-bar', this.legendContainer);
+    this.legendFilterInput = createDomElement('input', 'form-control form-control-sm legend-filter-input', filterBar);
+    this.legendFilterInput.type = 'search';
+    this.legendFilterInput.placeholder = 'Filter legend (e.g. 25 kV, ETCS, 1435)…';
+    this.legendFilterInput.setAttribute('aria-label', 'Filter legend items');
+    this.legendFilterInput.oninput = () => {
+      this.legendFilterText = this.legendFilterInput.value.trim().toLowerCase();
+      this.generateLegendEventHandler();
+    };
+
+    const legendMapContainer = createDomElement('div', 'legend-map-container', this.legendContainer);
+    this.legendEmptyState = createDomElement('div', 'legend-empty-state', legendMapContainer);
+
+    // Hybrid layout: crisp MapLibre swatch column aligned 1:1 with accessible HTML text rows
+    this.legendHybridInner = createDomElement('div', 'legend-hybrid-inner', legendMapContainer);
+    const swatchColumn = createDomElement('div', 'legend-swatch-column', this.legendHybridInner);
+    swatchColumn.setAttribute('aria-hidden', 'true');
+    this.legendMapRoot = createDomElement('div', 'legend-map', swatchColumn);
+    this.legendRowsList = createDomElement('ul', 'legend-rows-list', this.legendHybridInner);
+
     this.legendMap = new maplibregl.Map({
       container: this.legendMapRoot,
-      zoom: 16,
+      zoom: LEGEND_ZOOM,
       center: [0, 0],
       attributionControl: false,
       interactive: false,
       // See https://github.com/maplibre/maplibre-gl-js/issues/3503
       maxCanvasSize: [Infinity, Infinity],
     });
-    this.legendMap.setMissingStyleImageResolver(async ids => await generateImage([map, this.legendMap], ids));
+    const copyImageFromMainMap = (id) => {
+      if (this.legendMap.hasImage(id)) {
+        return true;
+      }
+      if (!map.hasImage(id)) {
+        return false;
+      }
+      const sourceImg = map.getImage(id);
+      if (!sourceImg || !sourceImg.data) {
+        return false;
+      }
+      this.legendMap.addImage(
+        id,
+        {
+          width: sourceImg.data.width,
+          height: sourceImg.data.height,
+          data: new Uint8Array(sourceImg.data.data),
+        },
+        {
+          pixelRatio: sourceImg.pixelRatio,
+          sdf: Boolean(sourceImg.sdf),
+          content: sourceImg.content,
+          stretchX: sourceImg.stretchX,
+          stretchY: sourceImg.stretchY,
+        },
+      );
+      return true;
+    };
+
+    const waitForMainMapImage = (id) => new Promise(resolve => {
+      if (copyImageFromMainMap(id)) {
+        resolve(true);
+        return;
+      }
+      let done = false;
+      const finish = (ok) => {
+        if (done) {
+          return;
+        }
+        done = true;
+        map.off('styledata', check);
+        map.off('idle', check);
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      const check = () => {
+        if (copyImageFromMainMap(id)) {
+          finish(true);
+        }
+      };
+      const timer = setTimeout(() => finish(false), 15000);
+      map.on('styledata', check);
+      map.on('idle', check);
+    });
+
+    this.legendMap.setMissingStyleImageResolver(async id => {
+      if (copyImageFromMainMap(id)) {
+        return;
+      }
+      if (id.includes('|') || id.includes('@')) {
+        await generateImage([map, this.legendMap], id);
+        return;
+      }
+      await waitForMainMapImage(id);
+    });
 
     fetch(`${origin}/legend.json`)
       .then(response => response.json())
       .then(legend => {
-        this.legend = legend
+        this.legend = legend;
         console.info('Loaded legend');
 
         this.generateLegendEventHandler();
@@ -2398,6 +3723,7 @@ class LegendControl {
       .catch(error => console.error('Error while fetching legend', error));
 
     this.map.on('load', this.generateLegendEventHandler);
+    this.map.on('idle', this.generateLegendEventHandler);
     this.map.on('zoomend', this.generateLegendEventHandler);
     this.map.on('moveend', this.generateLegendEventHandler);
     this.map.on('styledata', this.generateLegendEventHandler);
@@ -2406,16 +3732,30 @@ class LegendControl {
   }
 
   hideLegend() {
-    this.legendContainer.style.display = 'none';
+    this.legendContainer.classList.remove('open');
+    if (this._button) {
+      this._button.setAttribute('aria-expanded', 'false');
+    }
+    syncSheetBackdrop();
   }
 
   showLegend() {
-    this.legendContainer.style.display = 'block';
+    closeAllOverlays('legend');
+    this.legendContainer.classList.add('open');
+    if (this._button) {
+      this._button.setAttribute('aria-expanded', 'true');
+    }
+    syncSheetBackdrop();
     this.updateLegend();
+    requestAnimationFrame(() => {
+      if (this.legendMap) {
+        this.legendMap.resize();
+      }
+    });
   }
 
   isLegendShown() {
-    return this.legendContainer.style.display === 'block';
+    return this.legendContainer.classList.contains('open');
   }
 
   toggleLegend() {
@@ -2445,8 +3785,9 @@ class LegendControl {
 
     const legendConfiguration = configuration.legendConfiguration ?? defaultConfiguration.legendConfiguration;
     const legendCountry = legendConfiguration === 'country' ? configuration.legendCountry ?? defaultConfiguration.legendCountry : null;
+    const legendFilterText = this.legendFilterText;
 
-    let keyedSourcesAndFeaturesInView = []
+    let keyedSourcesAndFeaturesInView = [];
     if (legendConfiguration === 'inView') {
       const featuresInView = this.map.queryRenderedFeatures();
 
@@ -2456,25 +3797,24 @@ class LegendControl {
             Object.entries(sections)
               .filter(([section, {mapState}]) => Object.keys(mapState || {}).every(key => Array.isArray(mapGlobalState[key]) ? mapGlobalState[key].includes(mapState[key]) : mapGlobalState[key] === mapState[key]))
               .map(([section, _]) => section)])
-      )
+      );
 
       const keyedFeaturesInView = featuresInView.flatMap(feature => {
-        const layer = feature.layer
-        const sourceLayer = `${layer.source}-${layer['source-layer']}`
-        const sourceLayerData = legendData.sourceLayers[sourceLayer] ?? {};
-        return activeLegendSections[sourceLayer].flatMap(section => {
+        const layer = feature.layer;
+        const sourceLayer = `${layer.source}-${layer['source-layer']}`;
+        return (activeLegendSections[sourceLayer] ?? []).flatMap(section => {
           const sourceLayerSectionData = legendData.sourceLayers[sourceLayer][section] ?? { key: [], features: [] };
 
           const featureKey = (sourceLayerSectionData.key || [])
             .map(keyPart => String(feature.properties[keyPart] ?? '').replace(/\{[^}]+}/, '{}').replace(/@([^|]+|$)/g, '')).join('\u001e');
 
           const matchKeys = (sourceLayerSectionData.matchKeys ?? [])
-            .map(matchKey => matchKey.map(keyPart => String(feature.properties[keyPart] ?? '').replace(/\{[^}]+}/, '{}').replace(/@([^|]+|$)/g, '')).join('\u001e'))
+            .map(matchKey => matchKey.map(keyPart => String(feature.properties[keyPart] ?? '').replace(/\{[^}]+}/, '{}').replace(/@([^|]+|$)/g, '')).join('\u001e'));
 
           return [
             { sourceLayer, section, featureKey },
             ...(matchKeys.map(matchKey => ({ sourceLayer, section, featureKey: matchKey })))
-          ]
+          ];
         });
       });
 
@@ -2491,6 +3831,7 @@ class LegendControl {
       && this.legendState.style === style.name
       && this.legendState.legendConfiguration === legendConfiguration
       && this.legendState.legendCountry === legendCountry
+      && this.legendState.legendFilterText === legendFilterText
       && Object.keys(mapGlobalState).map(key => this.legendState.mapGlobalState[key] === mapGlobalState[key]).every(it => it)
       && objectsEqual(this.legendState.keyedSourcesAndFeaturesInView, keyedSourcesAndFeaturesInView, (left, right) => objectsEqual(left, right, setsEqual))
     ) {
@@ -2502,21 +3843,24 @@ class LegendControl {
       mapGlobalState: {...mapGlobalState},
       legendConfiguration,
       legendCountry,
+      legendFilterText,
       keyedSourcesAndFeaturesInView,
     };
 
     const countries = legendData.countries;
     this.legendCountrySelection.replaceChildren([]);
     countries.forEach(country => {
-      const option = createDomElement('option', undefined, this.legendCountrySelection)
-      option.value = country
-      option.innerText = `${country} ${getFlagEmoji(country)}`
-    })
+      const option = createDomElement('option', undefined, this.legendCountrySelection);
+      option.value = country;
+      option.innerText = formatCountryLabel(country);
+    });
     this.legendCountrySelection.value = legendCountry;
-    this.legendCountrySelection.disabled = !(legendConfiguration === 'country' && countries.length > 0);
+    const showCountrySelect = legendConfiguration === 'country' && countries.length > 0;
+    this.legendCountrySelection.disabled = !showCountrySelect;
+    this.legendCountrySelection.classList.toggle('d-none', legendConfiguration !== 'country');
 
-    const layersOrder = this.map.getLayersOrder()
-    const visibleLayers = new Set([...layersOrder.filter(layer => !this.map.getLayer(layer).isHidden())])
+    const layersOrder = this.map.getLayersOrder();
+    const visibleLayers = new Set([...layersOrder.filter(layer => !this.map.getLayer(layer).isHidden())]);
 
     const legendFeatureFilters = {
       inView: (source, section, item) =>
@@ -2524,33 +3868,82 @@ class LegendControl {
         keyedSourcesAndFeaturesInView[source][section] &&
         (item.keys.length === 0 || item.keys.some(featureKey => keyedSourcesAndFeaturesInView[source][section].has(featureKey))),
       country: legendCountry ? (_source, _section, item) => !item.country || item.country === legendCountry : (() => true),
-    }
+    };
     const legendFeatureFilter = legendFeatureFilters[legendConfiguration] ?? (() => true);
 
-    const legendStyle = this.makeLegendStyle(style, visibleLayers, legendData.sourceLayers, mapGlobalState, zoom, legendCountry, legendFeatureFilter)
-    this.legendMap.setStyle(legendStyle, {
-      validate: false,
-      transformStyle: (previous, next) => {
-        rewriteStylePathsToOrigin(next)
-        return next;
-      },
+    const { legendStyle, rows, itemCount } = this.makeLegendStyle(
+      style,
+      visibleLayers,
+      legendData.sourceLayers,
+      mapGlobalState,
+      zoom,
+      legendCountry,
+      legendFeatureFilter,
+      legendFilterText
+    );
+
+    // Render accessible HTML rows aligned 1:1 with MapLibre swatch rows
+    this.legendRowsList.replaceChildren();
+    rows.forEach(row => {
+      if (row.kind === 'section') {
+        const headingLi = createDomElement('li', 'legend-section-heading', this.legendRowsList);
+        headingLi.setAttribute('role', 'presentation');
+        headingLi.innerText = row.title;
+      } else {
+        const itemLi = createDomElement('li', 'legend-item-row', this.legendRowsList);
+        itemLi.title = row.fullText;
+        const textSpan = createDomElement('span', 'legend-item-text', itemLi);
+        textSpan.innerText = row.label;
+        if (row.country && !legendCountry) {
+          const countrySpan = createDomElement('span', 'legend-item-country', itemLi);
+          countrySpan.title = formatCountryLabel(row.country);
+          countrySpan.innerText = getFlagEmoji(row.country);
+        }
+      }
     });
 
-    const numberOfLegendEntries = legendStyle.metadata.count;
+    if (this.legendCountBadge) {
+      this.legendCountBadge.innerText = `${itemCount}`;
+      this.legendCountBadge.classList.toggle('d-none', itemCount === 0);
+    }
 
-    this.legendMap.jumpTo({
-      center: this.legendPointToMapPoint([1, -((numberOfLegendEntries - 1) / 2) * 0.6]),
-    });
-    this.legendMapRoot.style.height = `${numberOfLegendEntries * 27.5}px`;
+    const totalRows = rows.length;
+    if (totalRows === 0) {
+      this.legendHybridInner.style.display = 'none';
+      this.legendEmptyState.innerText = legendFilterText
+        ? `No legend items match “${this.legendFilterInput.value.trim()}”.`
+        : 'No legend items visible at this zoom level. Zoom in or switch to “All”.';
+      this.legendEmptyState.classList.add('show');
+    } else {
+      this.legendEmptyState.classList.remove('show');
+      this.legendHybridInner.style.display = 'flex';
+      this.legendMapRoot.style.height = `${totalRows * LEGEND_ROW_HEIGHT + LEGEND_BOTTOM_PAD}px`;
+      this.legendMap.setStyle(legendStyle, {
+        validate: false,
+        transformStyle: (previous, next) => {
+          rewriteStylePathsToOrigin(next);
+          return next;
+        },
+      });
+      this.legendMap.resize();
+      this.legendMap.jumpTo({
+        center: [0, -(((totalRows - 1) / 2) * LEGEND_ROW_HEIGHT + LEGEND_BOTTOM_PAD / 2) * LEGEND_DEG_PER_PX],
+      });
+    }
   }
 
   onRemove() {
+    if (this.legendContainer) {
+      removeDomElement(this.legendContainer);
+      this.legendContainer = null;
+    }
     if (this._container) {
       removeDomElement(this._container);
       this._container = null;
     }
 
     this.map.off('load', this.generateLegendEventHandler);
+    this.map.off('idle', this.generateLegendEventHandler);
     this.map.off('zoomend', this.generateLegendEventHandler);
     this.map.off('moveend', this.generateLegendEventHandler);
     this.map.off('styledata', this.generateLegendEventHandler);
@@ -2558,14 +3951,14 @@ class LegendControl {
     this.map = undefined;
   }
 
-  legendPointToMapPoint([x, y]) {
-    return [x * Math.pow(2, -11), y * Math.pow(2, -11)]
+  legendPxToCoord(xPx, rowIndex) {
+    return [xPx * LEGEND_DEG_PER_PX, -rowIndex * LEGEND_ROW_HEIGHT * LEGEND_DEG_PER_PX];
   }
 
-  makeLegendStyle(style, visibleLayers, legendData, state, zoom, country, featureFilter) {
-    const layerVisibleAtZoom = (zoom) =>
+  makeLegendStyle(style, visibleLayers, legendData, state, zoom, country, featureFilter, filterText) {
+    const layerVisibleAtZoom = (z) =>
       layer =>
-        ((layer.minzoom ?? globalMinZoom) <= zoom) && (zoom < (layer.maxzoom ?? (globalMaxZoom + 1)));
+        ((layer.minzoom ?? globalMinZoom) <= z) && (z < (layer.maxzoom ?? (globalMaxZoom + 1)));
 
     const sourceLayers = style.layers.filter(layer => layer.type !== 'hillshade');
 
@@ -2574,13 +3967,13 @@ class LegendControl {
       .filter(layerVisibleAtZoom(zoom))
       .map(layer => ({...layer, layout: layer.layout ?? {}, paint: layer.paint ?? {}}))
       .map(({
-              ['source-layer']: sourceLayer,
-              source,
-              layout: {['text-padding']: textPadding, ['text-offset']: textOffset, ['symbol-spacing']: symbolSpacing, ['symbol-placement']: symbolPlacement, ['icon-offset']: iconOffset, ...layoutRest},
-              minzoom,
-              maxzoom,
-              ...rest
-            }) => {
+        ['source-layer']: sourceLayer,
+        source,
+        layout: {['text-padding']: textPadding, ['text-offset']: textOffset, ['symbol-spacing']: symbolSpacing, ['symbol-placement']: symbolPlacement, ['icon-offset']: iconOffset, ...layoutRest},
+        minzoom,
+        maxzoom,
+        ...rest
+      }) => {
         const resultLayout = {...layoutRest};
         if (symbolPlacement === 'line') {
           resultLayout['symbol-placement'] = 'line-center';
@@ -2591,225 +3984,187 @@ class LegendControl {
           source: `${source}-${sourceLayer}`,
           layout: resultLayout,
         };
-      })
+      });
 
-    const legendZoomLayer = {
-      type: 'symbol',
-      id: 'legend',
-      source: 'legend',
-      paint: {
-        'text-color': ['case',
-          ['==', ['global-state', 'theme'], 'light'], 'black',
-          'white'
-        ],
-        'text-halo-color': ['case',
-          ['==', ['global-state', 'theme'], 'light'], 'white',
-          '#333'
-        ],
-        'text-halo-width': 1,
-      },
-      layout: {
-        'text-field': '{legend}',
-        'text-size': 11,
-        'text-font': ['OpenRailwayMap-Regular'],
-        'text-anchor': 'left',
-        'text-max-width': 22,
-        'text-overlap': 'always',
-      },
-    };
-
-    const legendLayers = [...styleZoomLayers, legendZoomLayer];
-
-    const usedLegendSources = new Set([...legendLayers.map(layer => layer.source)])
+    const usedLegendSources = new Set([...styleZoomLayers.map(layer => layer.source)]);
     const zoomFilter = layerVisibleAtZoom(zoom);
 
-    let entry = 0;
-    let done = new Set();
+    const rows = [];
+    const sourceFeaturesMap = new Map();
+    const done = new Set();
+    let lastSectionTitle = null;
+    let itemCount = 0;
 
-    const featureSourceLayers = sourceLayers.flatMap(layer => {
-      const legendLayerName = `${layer.source}-${layer['source-layer']}`;
-      const sourceName = legendLayerName
+    sourceLayers.forEach(layer => {
+      const sourceName = `${layer.source}-${layer['source-layer']}`;
       const applicable = zoomFilter(layer) && visibleLayers.has(layer.id);
       if (done.has(sourceName) || !usedLegendSources.has(sourceName) || !applicable) {
-        return [];
+        return;
       }
-
-      const data = applicable ? (legendData[legendLayerName] ?? {}) : [];
-      const features = Object.entries(data)
-        .filter(([section, {mapState}]) => Object.keys(mapState || {}).every(key => Array.isArray(state[key]) ? state[key].includes(mapState[key]) : state[key] === mapState[key]))
-        .flatMap(([section, {features}]) => (features ?? [])
-          .filter(zoomFilter)
-          .filter(item => Object.keys(item.mapState || {}).every(key => Array.isArray(state[key]) ? state[key].includes(item.mapState[key]) : state[key] === item.mapState[key]))
-          .filter(item => featureFilter(sourceName, section, item))
-          .flatMap(item => {
-            const itemFeatures = [item, ...(item.variants ?? []).map(subItem => ({...item, ...subItem, properties: {...item.properties, ...subItem.properties}}))]
-              .filter(item => Object.keys(item.mapState || {}).every(key => Array.isArray(state[key]) ? state[key].includes(item.mapState[key]) : state[key] === item.mapState[key]))
-              .flatMap((subItem, index, subItems) => ({
-                type: 'Feature',
-                geometry: {
-                  type: subItem.type === 'line' || subItem.type === 'polygon'
-                    ? 'LineString'
-                    : 'Point',
-                  coordinates:
-                    subItem.type === 'line' ? [
-                        this.legendPointToMapPoint([index / subItems.length * 1.5 - 2.5, -entry * 0.6]),
-                        this.legendPointToMapPoint([(index + 1) / subItems.length * 1.5 - 2.5, -entry * 0.6]),
-                      ] :
-                      subItem.type === 'polygon' ? Array.from({length: 20 + 1}, (_, i) => i * Math.PI * 2 / 20).map(phi =>
-                          this.legendPointToMapPoint([Math.cos(phi) * 0.1 + (index + 0.5) / subItems.length * 1.5 - 2.5, Math.sin(phi) * 0.1 - entry * 0.6]))
-                        : this.legendPointToMapPoint([(index + 0.5) / subItems.length * 1.5 - 2.5, -entry * 0.6]),
-                },
-                properties: subItem.properties,
-              }));
-            entry++;
-            return itemFeatures;
-          })
-        );
       done.add(sourceName);
 
-      return [[sourceName, {
+      const matchesMapState = (mapState) =>
+        Object.keys(mapState || {}).every(key =>
+          Array.isArray(state[key]) ? state[key].includes(mapState[key]) : state[key] === mapState[key]
+        );
+
+      const data = legendData[sourceName] ?? {};
+      const matchingItems = Object.entries(data)
+        .filter(([_section, {mapState}]) => matchesMapState(mapState))
+        .flatMap(([section, {features: sectionFeatures}]) => (sectionFeatures ?? [])
+          .filter(zoomFilter)
+          .filter(item => matchesMapState(item.mapState))
+          .filter(item => featureFilter(sourceName, section, item))
+          .flatMap(item => {
+            const activeSubVariants = (item.variants ?? [])
+              .filter(variant => zoomFilter(variant) && matchesMapState(variant.mapState))
+              .map(subItem => ({
+                ...item,
+                ...subItem,
+                properties: {...item.properties, ...subItem.properties},
+              }));
+
+            const countryLabel = item.country ? formatCountryLabel(item.country) : '';
+
+            // Keep line variants combined on one continuous swatch (e.g. Main line, bridge, tunnel).
+            // Expand point/polygon variants into dedicated rows so icons & station labels never collide.
+            if (item.type === 'line' || activeSubVariants.length === 0) {
+              const label = [item.legend, ...activeSubVariants.filter(v => v.legend).map(v => v.legend)].join(', ');
+              const fullText = item.country && !country ? `${label} (${countryLabel})` : label;
+              return [{
+                item,
+                label,
+                fullText,
+                countryLabel,
+                swatchVariants: [item, ...activeSubVariants],
+              }];
+            }
+
+            const baseLabel = item.legend;
+            const baseFullText = item.country && !country ? `${baseLabel} (${countryLabel})` : baseLabel;
+            const expandedRows = [{
+              item,
+              label: baseLabel,
+              fullText: baseFullText,
+              countryLabel,
+              swatchVariants: [item],
+            }];
+
+            activeSubVariants.forEach(variant => {
+              const variantLabel = variant.legend
+                ? (variant.legend.toLowerCase().startsWith(baseLabel.toLowerCase()) ? variant.legend : `${baseLabel} — ${variant.legend}`)
+                : baseLabel;
+              const variantFullText = item.country && !country ? `${variantLabel} (${countryLabel})` : variantLabel;
+              expandedRows.push({
+                item,
+                label: variantLabel,
+                fullText: variantFullText,
+                countryLabel,
+                swatchVariants: [variant],
+              });
+            });
+
+            return expandedRows;
+          })
+          .filter(({ label, countryLabel, item }) => {
+            if (!filterText) {
+              return true;
+            }
+            const haystack = `${label} ${countryLabel} ${item.country ?? ''}`.toLowerCase();
+            return haystack.includes(filterText);
+          })
+        );
+
+      if (matchingItems.length === 0) {
+        sourceFeaturesMap.set(sourceName, []);
+        return;
+      }
+
+      const sectionTitle = legendSectionTitleForSourceLayer(sourceName);
+      if (sectionTitle !== lastSectionTitle) {
+        rows.push({ kind: 'section', title: sectionTitle });
+        lastSectionTitle = sectionTitle;
+      }
+
+      const geoJsonFeatures = [];
+      matchingItems.forEach(({ item, label, fullText, swatchVariants }) => {
+        const rowIndex = rows.length;
+        rows.push({
+          kind: 'item',
+          label,
+          fullText,
+          country: item.country || null,
+        });
+        itemCount++;
+
+        swatchVariants.forEach((subItem, index) => {
+          const spanPx = 80;
+          const startPx = -40;
+          const count = swatchVariants.length;
+          let coordinates;
+          if (subItem.type === 'line') {
+            coordinates = [
+              this.legendPxToCoord(startPx + (index / count) * spanPx, rowIndex),
+              this.legendPxToCoord(startPx + ((index + 1) / count) * spanPx, rowIndex),
+            ];
+          } else if (subItem.type === 'polygon') {
+            const cx = count === 1 ? 0 : startPx + ((index + 0.5) / count) * spanPx;
+            const r = 8;
+            coordinates = Array.from({length: 21}, (_, i) => {
+              const phi = i * Math.PI * 2 / 20;
+              return [
+                (cx + Math.cos(phi) * r) * LEGEND_DEG_PER_PX,
+                (-rowIndex * LEGEND_ROW_HEIGHT + Math.sin(phi) * r) * LEGEND_DEG_PER_PX,
+              ];
+            });
+          } else {
+            const cx = count === 1 ? 0 : startPx + ((index + 0.5) / count) * spanPx;
+            coordinates = this.legendPxToCoord(cx, rowIndex);
+          }
+
+          geoJsonFeatures.push({
+            type: 'Feature',
+            geometry: {
+              type: subItem.type === 'line' || subItem.type === 'polygon' ? 'LineString' : 'Point',
+              coordinates,
+            },
+            properties: subItem.properties,
+          });
+        });
+      });
+
+      sourceFeaturesMap.set(sourceName, geoJsonFeatures);
+    });
+
+    const legendSources = Object.fromEntries(
+      [...usedLegendSources].map(sourceName => [sourceName, {
         type: 'geojson',
         data: {
           type: 'FeatureCollection',
-          features,
+          features: sourceFeaturesMap.get(sourceName) ?? [],
         },
-      }]];
-    });
+      }])
+    );
 
-    entry = 0;
-    done = new Set();
-
-    const legendFeatures = sourceLayers.flatMap(layer => {
-      const legendLayerName = `${layer.source}-${layer['source-layer']}`;
-      const sourceName = legendLayerName
-      const applicable = zoomFilter(layer) && visibleLayers.has(layer.id);
-      if (done.has(sourceName) || !applicable) {
-        return [];
-      }
-
-      const data = applicable ? (legendData[legendLayerName] ?? {}) : [];
-      const features = Object.entries(data)
-        .filter(([section, {mapState}]) => Object.keys(mapState || {}).every(key => Array.isArray(state[key]) ? state[key].includes(mapState[key]) : state[key] === mapState[key]))
-        .flatMap(([section, {features}]) => (features ?? [])
-          .filter(zoomFilter)
-          .filter(item => Object.keys(item.mapState || {}).every(key => Array.isArray(state[key]) ? state[key].includes(item.mapState[key]) : state[key] === item.mapState[key]))
-          .filter(item => featureFilter(sourceName, section, item))
-          .map(item => {
-            const itemLegend = (country || !item.country) ? item.legend : `(${item.country}) ${item.legend}`
-            const legend = [itemLegend, ...(item.variants ?? [])
-              .filter(variant => variant.legend)
-              .filter(variant => Object.keys(variant.mapState || {}).every(key => Array.isArray(state[key]) ? state[key].includes(variant.mapState[key]) : state[key] === variant.mapState[key]))
-              .map(variant => variant.legend)]
-              .join(', ');
-
-            const feature = {
-              type: 'Feature',
-              geometry: {
-                type: "Point",
-                coordinates: this.legendPointToMapPoint([-0.5, -entry * 0.6]),
-              },
-              properties: {
-                legend,
-              },
-            };
-            entry++;
-            return feature;
-          })
-        );
-      done.add(sourceName);
-
-      return features;
-    })
-
-    const legendSourceLayer = ['legend', {
-      type: 'geojson',
-      data: {
-        type: 'FeatureCollection',
-        features: legendFeatures,
-      },
-    }]
-
-    const legendSources = Object.fromEntries(
-      [...featureSourceLayers, legendSourceLayer]
-    )
-
-    // Maplibre Style does not serialize the state with defaults
     const stateWithDefaults = Object.fromEntries(
-      Object.entries(state)
-        .map(([name, value]) => [name, { default: value }]),
-    )
+      Object.entries(state).map(([name, value]) => [name, { default: value }])
+    );
 
     return {
-      ...style,
-      name: `${style.name} legend`,
-      layers: legendLayers,
-      sources: legendSources,
-      state: stateWithDefaults,
-      metadata: {
-        count: legendSources['legend'].data.features.length,
+      rows,
+      itemCount,
+      legendStyle: {
+        ...style,
+        name: `${style.name} legend`,
+        sprite: [],
+        layers: styleZoomLayers,
+        sources: legendSources,
+        state: stateWithDefaults,
+        metadata: {
+          count: itemCount,
+        },
       },
     };
-  }
-}
-
-class AboutControl {
-  constructor(options) {
-    this.options = options;
-    this._newsHash = null;
-  }
-
-  onAdd(map) {
-    this._map = map;
-    this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-group-about');
-
-    const button = createDomElement('button', 'maplibregl-ctrl-news', this._container);
-    button.type = 'button';
-    button.title = 'Show/hide news';
-    createDomElement('span', 'maplibregl-ctrl-icon', button);
-    const text = createDomElement('span', 'maplibregl-ctrl-icon-text d-none d-md-inline', button);
-    text.innerText = 'News'
-    createDomElement('span', 'news-marker', button);
-
-    button.onclick = () => {
-      button.classList.remove('news-updated');
-      this.options.onNewsToggle();
-    }
-
-    const aboutButton = createDomElement('button', 'maplibregl-ctrl-about', this._container);
-    aboutButton.type = 'button';
-    aboutButton.title = 'Show/hide about';
-    createDomElement('span', 'maplibregl-ctrl-icon', aboutButton);
-    const aboutText = createDomElement('span', 'maplibregl-ctrl-icon-text d-none d-md-inline', aboutButton);
-    aboutText.innerText = 'About'
-
-    aboutButton.onclick = () => this.options.onAboutToggle();
-
-    fetch(`${location.origin}/news.html`)
-      .then(news => {
-        // Attach news hash to the button
-        this._newsHash = news.headers.get('x-content-hash');
-        if (this._newsHash && !configuration.newsHash || this._newsHash !== configuration.newsHash) {
-          button.classList.add('news-updated');
-          console.info('News has been updated');
-        }
-
-        return news.text()
-      })
-      .then(news => newsContent.innerHTML = news)
-      .catch(error => {
-        console.error('Error loading news', error);
-      })
-
-    return this._container;
-  }
-
-  onRemove() {
-    removeDomElement(this._container);
-    this._map = undefined;
-  }
-
-  newsHash() {
-    return this._newsHash;
   }
 }
 
@@ -2870,35 +4225,47 @@ class WakeLock {
 let wakeLock = new WakeLock()
 geolocateControl.on('trackuserlocationstart', () => wakeLock.acquire())
 geolocateControl.on('trackuserlocationend', () => wakeLock.release())
-map.addControl(dateControl);
+dateControl.mount(mapContainer);
 map.addControl(styleControl);
 map.addControl(languageControl);
 map.addControl(navigationControl);
+map.addControl(new maplibregl.FullscreenControl());
 map.addControl(geolocateControl);
-map.addControl(new EditControl());
-map.addControl(new ConfigurationControl());
+map.addControl(new MapToolsControl());
 
 const searchControl = new SearchControl()
 map.addControl(searchControl, 'top-left');
 const routeControl = new RouteControl()
 map.addControl(routeControl, 'top-left');
 
+const attributionBaseLinks = '<a href="#" onclick="showAbout(); return false;">About</a> | <a href="#" onclick="showNews(); return false;">News</a> | <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre</a> | <a href="https://github.com/hiddewie/OpenRailwayMap-vector" target="_blank" rel="noopener noreferrer">&copy; OpenRailwayMap contributors</a> | <a href="https://www.openstreetmap.org/about" target="_blank" rel="noopener noreferrer">&copy; OpenStreetMap contributors</a>';
 const attributionOptions = {
   compact: true,
   // The field below may be mutated to dynamically add the data freshness information to the existing control
-  customAttribution: '<a href="https://maplibre.org/" target="_blank">MapLibre</a> | <a href="https://github.com/hiddewie/OpenRailwayMap-vector" target="_blank">&copy; OpenRailwayMap contributors</a> | <a href="https://www.openstreetmap.org/about" target="_blank">&copy; OpenStreetMap contributors</a>',
+  customAttribution: attributionBaseLinks,
 }
 const attributionControl = new maplibregl.AttributionControl(attributionOptions)
 map.addControl(attributionControl, 'bottom-right');
+let userToggledAttribution = false;
+if (attributionControl._container) {
+  attributionControl._container.addEventListener('click', () => {
+    userToggledAttribution = true;
+  }, true);
+}
+function collapseMobileAttributionIfUntouched() {
+  if (isMobileViewport() && !userToggledAttribution && attributionControl._container) {
+    attributionControl._container.classList.remove('maplibregl-compact-show');
+    attributionControl._container.removeAttribute('open');
+  }
+}
+collapseMobileAttributionIfUntouched();
+map.once('load', collapseMobileAttributionIfUntouched);
+map.once('styledata', () => setTimeout(collapseMobileAttributionIfUntouched, 0));
 map.addControl(new maplibregl.ScaleControl({
   maxWidth: 150,
   unit: 'metric',
 }), 'bottom-right');
-const aboutControl = new AboutControl({
-  onAboutToggle: toggleAbout,
-  onNewsToggle: toggleNews,
-});
-map.addControl(aboutControl, 'bottom-right');
+checkNewsUpdates();
 
 const legendControl = new LegendControl({
   initialLegendConfiguration: configuration.legendConfiguration ?? defaultConfiguration.legendConfiguration,
@@ -2939,27 +4306,31 @@ function openJOSM(josmUrl, osmType, osmId) {
     })
   }
 
-function popupContent(feature, abortController) {
+function popupContent(feature, abortController, switcherOptions) {
   const bounds = map.getBounds();
   const editor = configuration.editor ?? defaultConfiguration.editor;
   const layerSource = `${feature.source}${feature.sourceLayer ? `-${feature.sourceLayer}` : ''}`;
 
   const fetchFeatureProperties = (view) => {
-    const supportsLocalization = view.localizedFields
-    const language = configuredLanguage()
-    const url = new URL(`${location.origin}/api/feature/${feature.source}${feature.sourceLayer ? `/${feature.sourceLayer}` : ''}/${feature.id}`)
+    const supportsLocalization = view.localizedFields;
+    const language = configuredLanguage();
+    const url = new URL(`${location.origin}/api/feature/${feature.source}${feature.sourceLayer ? `/${feature.sourceLayer}` : ''}/${feature.id}`);
     if (supportsLocalization && language) {
-      url.searchParams.set('lang', language)
+      url.searchParams.set('lang', language);
     }
     if (configuration.diagnostics ?? defaultConfiguration.diagnostics) {
-      url.searchParams.set('diagnostics', true)
+      url.searchParams.set('diagnostics', true);
     }
 
     return fetch(url, {
       signal: abortController.signal,
-    })
-      .then(response => response.json());
-  }
+    }).then(response => {
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return response.json();
+    });
+  };
 
   // Build HTML content dynamically to avoid cross site scripting
   const constructCatalogKey = propertyValue => ({
@@ -3061,314 +4432,477 @@ function popupContent(feature, abortController) {
   const colorProperty = featureCatalog.colorProperty || 'color';
 
   const propertiesFromView = featureCatalog.view;
-  const properties$ = propertiesFromView
-    ? fetchFeatureProperties(propertiesFromView)
-    : Promise.resolve({
-      properties: feature.properties,
-      images: []
-    });
+  const popupContainer = createDomElement('div');
 
-  const popupContainer = createDomElement('div', 'loading');
+  const renderSwitcher = () => {
+    if (!switcherOptions || switcherOptions.total <= 1) {
+      return;
+    }
+    const switcher = createDomElement('div', 'popup-feature-switcher', popupContainer);
+    const label = createDomElement('span', undefined, switcher);
+    label.innerText = `Feature ${switcherOptions.index + 1} of ${switcherOptions.total}`;
 
-  properties$
-    .then(({properties, images}) => {
-      const {catalogKey, keyVariable} = constructCatalogKey(properties[featureProperty]);
+    const controls = createDomElement('span', 'popup-feature-switcher-controls', switcher);
+    const prevBtn = createDomElement('button', 'popup-switcher-btn', controls);
+    prevBtn.type = 'button';
+    prevBtn.innerText = '‹';
+    prevBtn.title = 'Previous overlapping feature';
+    prevBtn.setAttribute('aria-label', 'Previous overlapping feature');
+    prevBtn.onclick = () => switcherOptions.onSelect((switcherOptions.index - 1 + switcherOptions.total) % switcherOptions.total);
 
-      const featureContent = featureCatalog.features && featureCatalog.features[catalogKey];
-      if (!featureContent) {
-        console.warn(`Could not determine feature description content for feature property "${featureProperty}" with key "${catalogKey}" in catalog "${layerSource}", feature:`, feature);
-      }
-      // Unique labels
-      const labels = [...new Set((featureCatalog.labelProperties || []).map(labelProperty => properties[labelProperty]).filter(it => it))];
-      const featureDescription = featureContent ? `${featureContent.name}${keyVariable ? ` (${keyVariable})` : ''}${featureContent.country ? ` ${getFlagEmoji(featureContent.country)}` : ''}` : null;
-      const color = properties[colorProperty];
+    const nextBtn = createDomElement('button', 'popup-switcher-btn', controls);
+    nextBtn.type = 'button';
+    nextBtn.innerText = '›';
+    nextBtn.title = 'Next overlapping feature';
+    nextBtn.setAttribute('aria-label', 'Next overlapping feature');
+    nextBtn.onclick = () => switcherOptions.onSelect((switcherOptions.index + 1) % switcherOptions.total);
+  };
 
-      const propertyValues = Object.entries(featureCatalog.properties || {})
-        .filter(([property, {name, format, link}]) => (properties[property] !== undefined && properties[property] !== null && properties[property] !== '' && properties[property] !== false))
-        .map(([property, {name, format, link, paragraph, list, description}]) => {
-          const value = properties[property] === true
-            ? ''
-            : formatPropertyValue(properties[property], format)
+  renderSwitcher();
 
-          const body = Array.isArray(value)
-            ? value
-            : [[null, value]]
+  const loadingBody = createDomElement('div', 'loading', popupContainer);
+  loadingBody.setAttribute('role', 'status');
+  loadingBody.setAttribute('aria-label', 'Loading feature details');
 
-          return {
-            title: name,
-            value: properties[property],
-            body,
-            paragraph,
-            list,
-            link,
-            tooltip: description,
-          };
-        })
+  const loadAndRender = () => {
+    const request$ = propertiesFromView
+      ? fetchFeatureProperties(propertiesFromView)
+      : Promise.resolve({
+        properties: feature.properties,
+        images: []
+      });
 
-      const osmFeatures = determineOsmFeatures(properties, featureContent);
+    request$
+      .then(({properties, images}) => {
+        const {catalogKey, keyVariable} = constructCatalogKey(properties[featureProperty]);
 
-      popupContainer.classList.remove('loading')
+        const featureContent = featureCatalog.features && featureCatalog.features[catalogKey];
+        if (!featureContent) {
+          console.warn(`Could not determine feature description content for feature property "${featureProperty}" with key "${catalogKey}" in catalog "${layerSource}", feature:`, feature);
+        }
+        // Unique labels
+        const labels = [...new Set((featureCatalog.labelProperties || []).map(labelProperty => properties[labelProperty]).filter(it => it))];
+        const featureDescription = featureContent ? `${featureContent.name}${keyVariable ? ` (${keyVariable})` : ''}${featureContent.country ? ` ${getFlagEmoji(featureContent.country)}` : ''}` : null;
+        const color = properties[colorProperty];
 
-      // Build HTML content dynamically to avoid cross site scripting
+        const propertyValues = Object.entries(featureCatalog.properties || {})
+          .filter(([property]) => (properties[property] !== undefined && properties[property] !== null && properties[property] !== '' && properties[property] !== false))
+          .map(([property, {name, format, link, paragraph, list, description}]) => {
+            const value = properties[property] === true
+              ? ''
+              : formatPropertyValue(properties[property], format);
 
-      const popupTitle = createDomElement('h5', undefined, popupContainer);
-      popupTitle.innerText = featureDescription;
+            const body = Array.isArray(value)
+              ? value
+              : [[null, value]];
 
-      if (properties.icon || labels.length > 0 || color) {
-        const popupLabel = createDomElement('h6', undefined, popupContainer);
-        if (properties.icon) {
-          const popupLabelSpan = createDomElement('span', undefined, popupLabel);
-          popupLabelSpan.title = properties.railway;
-          popupLabelSpan.innerText = properties.icon;
-        } else {
-          if (color) {
-            const itemColor = createDomElement('span', 'color-marker', popupLabel);
+            return {
+              title: name,
+              value: properties[property],
+              body,
+              paragraph,
+              list,
+              link,
+              tooltip: description,
+            };
+          });
+
+        const osmFeatures = determineOsmFeatures(properties, featureContent);
+
+        removeDomElement(loadingBody);
+
+        // Header: put specific name first and feature category above it as a subtle eyebrow
+        const headerBlock = createDomElement('div', 'popup-header-block', popupContainer);
+        const primaryLabelText = properties.icon ? properties.icon : labels.join(' • ');
+
+        if (primaryLabelText && featureDescription) {
+          const categoryEl = createDomElement('div', 'popup-category', headerBlock);
+          categoryEl.innerText = featureDescription;
+
+          const titleEl = createDomElement('h3', 'popup-title', headerBlock);
+          if (color && !properties.icon) {
+            const itemColor = createDomElement('span', 'color-marker', titleEl);
             itemColor.style.backgroundColor = color;
           }
-          if (labels.length > 0) {
-            const popupLabelLabel = createDomElement('span', undefined, popupLabel);
-            popupLabelLabel.innerText = labels.join(' • ');
+          const titleSpan = createDomElement('span', undefined, titleEl);
+          if (properties.icon && properties.railway) {
+            titleSpan.title = properties.railway;
           }
-        }
-      }
-
-      const popupOsmIds = createDomElement('h6', undefined, popupContainer);
-      osmFeatures.forEach(({id, type}) => {
-        const osmIdContainer = createDomElement('div', 'btn-group btn-group-sm', popupOsmIds);
-
-        const osmIdButton = createDomElement('button', 'btn btn-outline-secondary', osmIdContainer);
-        osmIdButton.type = 'button'
-        osmIdButton.disabled = 'disabled';
-
-        const osmTypeContent = createDomElement('img', 'osm-type-icon', osmIdButton);
-        osmTypeContent.src = icons.osm[type];
-        osmTypeContent.alt = type;
-
-        const osmIdContent = createDomElement('code', undefined, osmIdButton);
-        osmIdContent.innerText = id;
-
-        const osmIdLink = createDomElement('a', 'btn btn-outline-primary', osmIdContainer);
-        osmIdLink.title = 'View source'
-        osmIdLink.href = featureCatalog.featureLinks.view.replace('{osm_type}', type).replace('{osm_id}', id).replace('{date}', String(selectedDate))
-        osmIdLink.target = '_blank'
-        osmIdLink.innerText = 'View'
-
-        if (editor === 'josm') {
-          const editButton = createDomElement('div', 'btn btn-outline-primary', osmIdContainer);
-          editButton.title = 'Edit Source'
-          editButton.onclick = () => openJOSM(`http://localhost:8111/load_and_zoom?left=${bounds.getWest()}&right=${bounds.getEast()}&top=${bounds.getNorth()}&bottom=${bounds.getSouth()}`, type, id)
-          editButton.innerText = 'Edit'
+          titleSpan.innerText = primaryLabelText;
         } else {
-          const editButton = createDomElement('a', 'btn btn-outline-primary', osmIdContainer);
-          editButton.title = 'Edit Source'
-          editButton.href = featureCatalog.featureLinks.edit.replace('{osm_type}', type).replace('{osm_id}', id).replace('{date}', String(selectedDate))
-          editButton.target = '_blank'
-          editButton.innerText = 'Edit'
-        }
-      })
-
-      // Images are not output as properties
-      if (images || properties.image) {
-        const popupImageContainer = createDomElement('p', undefined, popupContainer);
-
-        (images ?? []).forEach(image => {
-          const popupImageLink = createDomElement('a', 'popup-image-link', popupImageContainer)
-          popupImageLink.target = '_blank'
-
-          const popupImage = createDomElement('img', 'popup-image', popupImageLink);
-          if (image.width && image.height) {
-            // If image size information is available, set it on the image to reduce popup resizing
-            popupImage.style.width = '240px';
-            popupImage.style.height = `${240 * image.height / image.width}px`;
-          } else {
-            popupImage.style.display = 'none' // Do not display images that cannot load
-            popupImage.onload = () => popupImage.style.display = 'block'
+          const titleEl = createDomElement('h3', 'popup-title', headerBlock);
+          if (color) {
+            const itemColor = createDomElement('span', 'color-marker', titleEl);
+            itemColor.style.backgroundColor = color;
           }
-
-          popupImage.src = image.thumbnail_url
-          popupImage.title = image.description
-          popupImage.alt = image.description
-
-          popupImageLink.href = image.view_url
-          popupImageLink.title = image.description
-
-          if (image.license || image.attribution) {
-            const popupImageAttribution = createDomElement('span', 'popup-image-attribution collapsed', popupImageLink);
-            const popupImageAttributionCopyright = createDomElement('span', 'popup-image-attribution-copyright', popupImageAttribution);
-            popupImageAttributionCopyright.innerText = '©';
-            popupImageAttributionCopyright.onclick = e => {
-              e.preventDefault();
-              e.stopPropagation();
-              popupImageAttribution.classList.toggle('collapsed');
-            }
-
-            if (image.license) {
-              const popupImageAttributionLicense = createDomElement(image.license_url ? 'a' : 'span', 'hide-collapsed', popupImageAttribution);
-              if (image.license_url) {
-                popupImageAttributionLicense.href = image.license_url;
-                popupImageAttributionLicense.target = '_blank';
-              }
-              popupImageAttributionLicense.innerText = image.license;
-            }
-            if (image.attribution) {
-              const popupImageAttributionAttribution = createDomElement('span', 'hide-collapsed', popupImageAttribution);
-              popupImageAttributionAttribution.innerText = image.attribution;
-            }
-          }
-        })
-
-        if (properties.image) {
-          const popupImageLink = createDomElement('a', undefined, popupImageContainer);
-          popupImageLink.href = properties.image
-          popupImageLink.target = '_blank'
-          popupImageLink.title = `Image: ${properties.image}`
-
-          const popupImage = createDomElement('img', 'popup-image', popupImageLink);
-          popupImage.src = properties.image
-          popupImage.title = properties.image
-          popupImage.alt = `Image: ${properties.image}`
-          popupImage.style.display = 'none' // Do not display images that cannot load
-          popupImage.onload = () => popupImage.style.display = 'block'
+          const titleSpan = createDomElement('span', undefined, titleEl);
+          titleSpan.innerText = featureDescription || primaryLabelText || 'Railway feature';
         }
-      }
 
-      if (propertyValues.some(it => !it.paragraph && !it.list)) {
-        const popupValuesContainer = createDomElement('h6', undefined, popupContainer);
-        propertyValues
-          .filter(it => !it.paragraph && !it.list)
-          .forEach(({title, body, value, link, tooltip}) => {
-            const popupValue = createDomElement('span', 'badge fw-normal text-bg-light', popupValuesContainer);
-            if (tooltip) {
-              popupValue.title = tooltip;
-              popupValue.style.cursor = 'help';
+        // Images
+        if ((images && images.length > 0) || properties.image) {
+          const popupImageContainer = createDomElement('div', 'popup-image-wrapper', popupContainer);
+
+          (images ?? []).forEach(image => {
+            const popupImageLink = createDomElement('a', 'popup-image-link', popupImageContainer);
+            popupImageLink.target = '_blank';
+            popupImageLink.rel = 'noopener noreferrer';
+
+            const popupImage = createDomElement('img', 'popup-image', popupImageLink);
+            if (image.width && image.height) {
+              popupImage.style.aspectRatio = `${image.width} / ${image.height}`;
+            } else {
+              popupImage.style.display = 'none';
+              popupImage.onload = () => { popupImage.style.display = 'block'; };
             }
 
-            const containsAnyBodyValue = body.some(([_, bodyValue]) => bodyValue);
-            const popupValueTitle = createDomElement('span', 'fw-bold', popupValue);
-            popupValueTitle.innerText = `${title}${containsAnyBodyValue ? ': ' : ''}`;
+            popupImage.src = image.thumbnail_url;
+            popupImage.title = image.description || '';
+            popupImage.alt = image.description || featureDescription || 'Feature photo';
 
-            let first = true
-            body.forEach(([key, bodyValue]) => {
-              if (bodyValue) {
-                if (first) {
-                  first = false;
-                } else {
-                  const popupValueKey = createDomElement('span', undefined, popupValue);
-                  popupValueKey.innerText = ' • ';
-                }
+            popupImageLink.href = image.view_url;
+            popupImageLink.title = image.description || 'Open image';
 
-                if (key) {
-                  const popupValueKey = createDomElement('span', 'fw-bold', popupValue);
-                  popupValueKey.innerText = `${key} `;
+            if (image.license || image.attribution) {
+              const popupImageAttribution = createDomElement('div', 'popup-image-attribution collapsed', popupImageContainer);
+              const popupImageAttributionCopyright = createDomElement('button', 'popup-image-attribution-copyright', popupImageAttribution);
+              popupImageAttributionCopyright.type = 'button';
+              popupImageAttributionCopyright.innerText = '©';
+              popupImageAttributionCopyright.title = 'Show image license and attribution';
+              popupImageAttributionCopyright.setAttribute('aria-label', 'Toggle image license and attribution');
+              popupImageAttributionCopyright.setAttribute('aria-expanded', 'false');
+              popupImageAttributionCopyright.onclick = e => {
+                e.preventDefault();
+                e.stopPropagation();
+                const isCollapsed = popupImageAttribution.classList.toggle('collapsed');
+                popupImageAttributionCopyright.setAttribute('aria-expanded', String(!isCollapsed));
+              };
+
+              if (image.license) {
+                const popupImageAttributionLicense = createDomElement(image.license_url ? 'a' : 'span', 'hide-collapsed', popupImageAttribution);
+                if (image.license_url) {
+                  popupImageAttributionLicense.href = image.license_url;
+                  popupImageAttributionLicense.target = '_blank';
+                  popupImageAttributionLicense.rel = 'noopener noreferrer';
                 }
-                if (link) {
-                  const popupValueBody = createDomElement('span', undefined, popupValue);
-                  const popupValueLink = createDomElement('a', undefined, popupValueBody);
-                  popupValueLink.href = link.replace('%s', () => encodeURIComponent(String(value)))
-                  popupValueLink.target = '_blank'
-                  const popupValueText = createDomElement('span', undefined, popupValueLink);
-                  popupValueText.innerText = bodyValue;
-                } else {
-                  const popupValueBody = createDomElement('span', undefined, popupValue);
-                  popupValueBody.innerText = bodyValue;
-                }
+                popupImageAttributionLicense.innerText = image.license;
               }
-            })
-          })
-      }
+              if (image.attribution) {
+                const popupImageAttributionAttribution = createDomElement('span', 'hide-collapsed', popupImageAttribution);
+                popupImageAttributionAttribution.innerText = image.attribution;
+              }
+            }
+          });
 
-      if (propertyValues.some(it => it.paragraph)) {
-        const popupValuesContainer = createDomElement('div', undefined, popupContainer);
-        propertyValues
-          .filter(it => it.paragraph)
-          .forEach(({title, body}) => {
-            const popupParagraph = createDomElement('p', undefined, popupValuesContainer);
+          if (properties.image) {
+            const popupImageLink = createDomElement('a', 'popup-image-link', popupImageContainer);
+            popupImageLink.href = properties.image;
+            popupImageLink.target = '_blank';
+            popupImageLink.rel = 'noopener noreferrer';
+            popupImageLink.title = `Image: ${properties.image}`;
 
-            const popupValueTitle = createDomElement('span', 'fw-bold', popupParagraph);
-            popupValueTitle.innerText = `${title}: `;
+            const popupImage = createDomElement('img', 'popup-image', popupImageLink);
+            popupImage.src = properties.image;
+            popupImage.title = properties.image;
+            popupImage.alt = `Image: ${properties.image}`;
+            popupImage.style.display = 'none';
+            popupImage.onload = () => { popupImage.style.display = 'block'; };
+          }
+        }
 
-            let first = true
-            body.forEach(([key, value]) => {
-              if (value) {
-                if (first) {
-                  first = false;
-                } else {
-                  const popupValueKey = createDomElement('span', undefined, popupParagraph);
-                  popupValueKey.innerText = ' • ';
+        // Structured property chips
+        if (propertyValues.some(it => !it.paragraph && !it.list)) {
+          const popupValuesContainer = createDomElement('div', 'popup-properties', popupContainer);
+          const popupChipNote = createDomElement('div', 'popup-tooltip-note d-none', popupContainer);
+          popupChipNote.setAttribute('role', 'note');
+          let activeTooltipChip = null;
+
+          propertyValues
+            .filter(it => !it.paragraph && !it.list)
+            .forEach(({title, body, value, link, tooltip}) => {
+              const popupValue = createDomElement('div', 'popup-prop-chip', popupValuesContainer);
+              if (tooltip) {
+                popupValue.title = tooltip;
+                popupValue.dataset.hasTooltip = 'true';
+              }
+
+              const containsAnyBodyValue = body.some(([_, bodyValue]) => bodyValue);
+              const popupValueTitle = createDomElement('span', 'popup-prop-title', popupValue);
+              popupValueTitle.innerText = `${title}${containsAnyBodyValue ? ':' : ''}`;
+
+              let first = true;
+              body.forEach(([key, bodyValue]) => {
+                if (bodyValue) {
+                  if (first) {
+                    first = false;
+                  } else {
+                    const sep = createDomElement('span', undefined, popupValue);
+                    sep.innerText = '•';
+                  }
+
+                  if (key) {
+                    const popupValueKey = createDomElement('span', 'fw-semibold', popupValue);
+                    popupValueKey.innerText = `${key} `;
+                  }
+                  if (link) {
+                    const popupValueLink = createDomElement('a', undefined, popupValue);
+                    popupValueLink.href = link.replace('%s', () => encodeURIComponent(String(value)));
+                    popupValueLink.target = '_blank';
+                    popupValueLink.rel = 'noopener noreferrer';
+                    popupValueLink.innerText = bodyValue;
+                  } else {
+                    const popupValueBody = createDomElement('span', undefined, popupValue);
+                    popupValueBody.innerText = bodyValue;
+                  }
                 }
+              });
 
-                if (key) {
-                  const popupValueKey = createDomElement('span', 'fw-bold', popupValue);
-                  popupValueKey.innerText = `${key} `;
-                }
+              if (tooltip) {
+                const infoBtn = createDomElement('button', 'popup-inline-info-btn', popupValue);
+                infoBtn.type = 'button';
+                infoBtn.setAttribute('aria-label', `Details about ${title}`);
+                infoBtn.setAttribute('aria-expanded', 'false');
+                infoBtn.innerText = '?';
+                const toggleChipNote = () => {
+                  const isSame = activeTooltipChip === infoBtn;
+                  if (activeTooltipChip) {
+                    activeTooltipChip.setAttribute('aria-expanded', 'false');
+                    activeTooltipChip.closest('.popup-prop-chip')?.classList.remove('tooltip-open');
+                  }
+                  if (isSame) {
+                    activeTooltipChip = null;
+                    popupChipNote.classList.add('d-none');
+                    popupChipNote.innerText = '';
+                  } else {
+                    activeTooltipChip = infoBtn;
+                    infoBtn.setAttribute('aria-expanded', 'true');
+                    popupValue.classList.add('tooltip-open');
+                    popupChipNote.innerText = `${title}: ${tooltip}`;
+                    popupChipNote.classList.remove('d-none');
+                  }
+                };
+                infoBtn.onclick = e => {
+                  e.stopPropagation();
+                  toggleChipNote();
+                };
+                popupValue.onclick = e => {
+                  if (e.target.closest('a, button')) {
+                    return;
+                  }
+                  toggleChipNote();
+                };
+              }
+            });
+        }
+
+        // Paragraph properties
+        if (propertyValues.some(it => it.paragraph)) {
+          const popupValuesContainer = createDomElement('div', 'popup-paragraphs', popupContainer);
+          propertyValues
+            .filter(it => it.paragraph)
+            .forEach(({title, body}) => {
+              const popupParagraph = createDomElement('p', undefined, popupValuesContainer);
+
+              const popupValueTitle = createDomElement('span', 'fw-bold', popupParagraph);
+              popupValueTitle.innerText = `${title}: `;
+
+              let first = true;
+              body.forEach(([key, value]) => {
                 if (value) {
-                  // Paragraph bodies do not support links
+                  if (first) {
+                    first = false;
+                  } else {
+                    const sep = createDomElement('span', undefined, popupParagraph);
+                    sep.innerText = ' • ';
+                  }
+
+                  if (key) {
+                    const popupValueKey = createDomElement('span', 'fw-bold', popupParagraph);
+                    popupValueKey.innerText = `${key} `;
+                  }
                   const popupValueBody = createDomElement('span', undefined, popupParagraph);
                   popupValueBody.innerText = value;
                 }
-              }
+              });
             });
-          })
-      }
+        }
 
-      if (propertyValues.some(it => it.list)) {
-        const popupValuesContainer = createDomElement('div', undefined, popupContainer);
-        propertyValues
-          .filter(it => it.list)
-          .forEach(({title, value, list}) => {
-            const popupListHeader = createDomElement('span', 'fw-bold', popupValuesContainer);
-            popupListHeader.innerText = `${title} (${value.length}):`;
+        // List properties (e.g., Routes, Diagnostics)
+        if (propertyValues.some(it => it.list)) {
+          propertyValues
+            .filter(it => it.list)
+            .forEach(({title, value, list}) => {
+              const section = createDomElement('div', 'popup-list-section', popupContainer);
+              const popupListHeader = createDomElement('span', 'popup-list-header', section);
+              popupListHeader.innerText = `${title} (${value.length})`;
 
-            const popupList = createDomElement('ul', 'popup-content-list', popupValuesContainer);
-            value.forEach(group => {
-              const color = list.colorProperty && group[list.colorProperty]
-              const label = group[list.labelProperty]
-              const description = list.descriptionProperty && group[list.descriptionProperty]
-              const routeId = list.routeIdProperty && group[list.routeIdProperty]
+              const popupList = createDomElement('ul', 'popup-content-list', section);
+              value.forEach(group => {
+                const color = list.colorProperty && group[list.colorProperty];
+                const label = group[list.labelProperty];
+                const description = list.descriptionProperty && group[list.descriptionProperty];
+                const routeId = list.routeIdProperty && group[list.routeIdProperty];
 
-              const popupListItem = createDomElement('li', `${routeId ? 'link-item ' : ''}${description ? 'link-description' : ''}`, popupList);
+                const popupListItem = createDomElement('li', undefined, popupList);
+                const isInteractiveRow = Boolean(routeId || description);
+                const rowEl = createDomElement(
+                  isInteractiveRow ? 'button' : 'div',
+                  `popup-list-row${description ? ' link-description' : ''}`,
+                  popupListItem
+                );
 
-              if (color) {
-                const itemColor = createDomElement('span', 'color-marker', popupListItem);
-                itemColor.style.backgroundColor = color;
-              }
-              if (label) {
-                const itemLabel = createDomElement('span', 'item-label', popupListItem);
-                itemLabel.innerHTML = label;
-              }
-              if (description) {
-                popupListItem.title = description;
+                let descriptionPanel = null;
+                if (description) {
+                  descriptionPanel = createDomElement('div', 'popup-list-description d-none', popupListItem);
+                  descriptionPanel.innerText = description;
+                }
 
-                const descripitonLabel = createDomElement('span', 'item-tooltip', popupListItem);
-                descripitonLabel.title = description;
-              }
+                if (routeId) {
+                  rowEl.type = 'button';
+                  rowEl.dataset.routeId = String(routeId);
+                  const isActiveRoute = String(routeControl.activeRouteId) === String(routeId);
+                  rowEl.classList.toggle('active-route', isActiveRoute);
+                  rowEl.setAttribute('aria-pressed', String(isActiveRoute));
+                  rowEl.title = `Highlight route on map: ${label || routeId}`;
+                  rowEl.onclick = () => {
+                    if (String(routeControl.activeRouteId) === String(routeId)) {
+                      routeControl.clearRoute();
+                    } else {
+                      routeControl.showRoute(routeId, label);
+                    }
+                  };
+                } else if (description) {
+                  rowEl.type = 'button';
+                  rowEl.title = description;
+                  rowEl.setAttribute('aria-expanded', 'false');
+                  rowEl.onclick = () => {
+                    const isOpen = !descriptionPanel.classList.toggle('d-none');
+                    rowEl.setAttribute('aria-expanded', String(isOpen));
+                    rowEl.classList.toggle('description-open', isOpen);
+                  };
+                }
 
-              if (routeId) {
-                popupListItem.onclick = () => routeControl.showRoute(routeId)
-              }
+                if (color) {
+                  const itemColor = createDomElement('span', 'color-marker', rowEl);
+                  itemColor.style.backgroundColor = color;
+                }
+                if (label) {
+                  const itemLabel = createDomElement('span', 'item-label', rowEl);
+                  itemLabel.innerText = String(label);
+                }
+                if (description) {
+                  if (routeId) {
+                    const infoToggle = createDomElement('span', 'item-tooltip', rowEl);
+                    infoToggle.setAttribute('role', 'button');
+                    infoToggle.tabIndex = 0;
+                    infoToggle.title = description;
+                    infoToggle.setAttribute('aria-label', `Details for ${label || 'item'}`);
+                    infoToggle.setAttribute('aria-expanded', 'false');
+                    const toggleDesc = e => {
+                      e.stopPropagation();
+                      const isOpen = !descriptionPanel.classList.toggle('d-none');
+                      infoToggle.setAttribute('aria-expanded', String(isOpen));
+                    };
+                    infoToggle.onclick = toggleDesc;
+                    infoToggle.onkeydown = e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleDesc(e);
+                      }
+                    };
+                  } else {
+                    const descriptionIcon = createDomElement('span', 'item-tooltip', rowEl);
+                    descriptionIcon.setAttribute('aria-hidden', 'true');
+                  }
+                }
+                if (routeId) {
+                  const chevron = createDomElement('span', 'popup-route-chevron', rowEl);
+                  chevron.innerText = '›';
+                  chevron.setAttribute('aria-hidden', 'true');
+                }
+              });
             });
-          })
-      }
-    })
-    .catch(err => {
-      if (!abortController.signal.aborted) {
-        console.error('Error while fetching popup feature properties', err);
-      } else {
-        // Ignore aborted request errors
-      }
-    });
+        }
 
-  return popupContainer
+        // OSM Source Footer
+        if (osmFeatures.length > 0) {
+          const footer = createDomElement('div', 'popup-osm-footer', popupContainer);
+          osmFeatures.forEach(({id, type}) => {
+            const row = createDomElement('div', 'popup-osm-row', footer);
+
+            const osmIdBtn = createDomElement('button', 'popup-osm-id', row);
+            osmIdBtn.type = 'button';
+            osmIdBtn.title = `Copy OSM ${type} ID (${id})`;
+            osmIdBtn.setAttribute('aria-label', `Copy OSM ${type} ID ${id}`);
+            osmIdBtn.onclick = () => {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(`${type}/${id}`)
+                  .then(() => showToast(`Copied ${type}/${id}`))
+                  .catch(() => {});
+              }
+            };
+
+            const osmTypeContent = createDomElement('img', 'osm-type-icon', osmIdBtn);
+            osmTypeContent.src = icons.osm[type];
+            osmTypeContent.alt = type;
+
+            const osmIdContent = createDomElement('span', undefined, osmIdBtn);
+            osmIdContent.innerText = id;
+
+            const actions = createDomElement('div', 'popup-osm-actions', row);
+
+            const osmIdLink = createDomElement('a', 'btn btn-outline-secondary btn-sm', actions);
+            osmIdLink.title = 'View on OpenStreetMap';
+            osmIdLink.href = featureCatalog.featureLinks.view.replace('{osm_type}', type).replace('{osm_id}', id).replace('{date}', String(selectedDate));
+            osmIdLink.target = '_blank';
+            osmIdLink.rel = 'noopener noreferrer';
+            osmIdLink.innerText = 'View';
+
+            if (editor === 'josm') {
+              const editButton = createDomElement('button', 'btn btn-outline-primary btn-sm', actions);
+              editButton.type = 'button';
+              editButton.title = 'Edit in JOSM';
+              editButton.onclick = () => openJOSM(`http://localhost:8111/load_and_zoom?left=${bounds.getWest()}&right=${bounds.getEast()}&top=${bounds.getNorth()}&bottom=${bounds.getSouth()}`, type, id);
+              editButton.innerText = 'Edit';
+            } else {
+              const editButton = createDomElement('a', 'btn btn-outline-primary btn-sm', actions);
+              editButton.title = 'Edit in browser';
+              editButton.href = featureCatalog.featureLinks.edit.replace('{osm_type}', type).replace('{osm_id}', id).replace('{date}', String(selectedDate));
+              editButton.target = '_blank';
+              editButton.rel = 'noopener noreferrer';
+              editButton.innerText = 'Edit';
+            }
+          });
+        }
+      })
+      .catch(err => {
+        if (!abortController.signal.aborted) {
+          console.error('Error while fetching popup feature properties', err);
+          removeDomElement(loadingBody);
+          const errorEl = createDomElement('div', 'popup-error', popupContainer);
+          const msg = createDomElement('div', 'mb-2', errorEl);
+          msg.innerText = 'Could not load feature details.';
+          const retryBtn = createDomElement('button', 'btn btn-sm btn-outline-secondary', errorEl);
+          retryBtn.type = 'button';
+          retryBtn.innerText = 'Retry';
+          retryBtn.onclick = () => {
+            removeDomElement(errorEl);
+            popupContainer.appendChild(loadingBody);
+            loadAndRender();
+          };
+        }
+      });
+  };
+
+  loadAndRender();
+
+  return popupContainer;
 }
 
 map.on('move', () => backgroundMap.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }));
 map.on('moveend', () => updateConfiguration('view', {center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch()}));
-map.on('zoom', () => backgroundMap.jumpTo({center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }));
-map.on('zoomend', () => updateConfiguration('view', {center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch()}));
 map.on('rotate', () => onMapRotate(map.getBearing()));
-map.on('rotateend', () => updateConfiguration('view', {center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch()}));
 map.on('pitch', () => onMapPitch(map.getPitch()));
-map.on('pitchend', () => updateConfiguration('view', {center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch()}));
 map.setMissingStyleImageResolver(async ids => await generateImage([map, legendControl.legendMap], ids));
 
 function updateGlobalMapState(changes) {
@@ -3416,34 +4950,50 @@ fetch(`${origin}/api/replication_timestamp`)
 
       // Forcefully update the control, even if the map does not fire events.
       attributionControl._updateAttributions();
+      collapseMobileAttributionIfUntouched();
     }
   })
   .catch(error => console.error('Error while fetching tile metadata', error));
 
 let hoveredFeature = null
+let hoverRafId = null
+let pendingHoverPoint = null
 map.on('mousemove', event => {
-  const features = map.queryRenderedFeatures(event.point);
-  if (features.length > 0) {
-    map.getCanvas().style.cursor = 'pointer';
-
-    const feature = features[0];
-    if (hoveredFeature && hoveredFeature.id !== feature.id) {
-      map.setFeatureState(hoveredFeature, {hover: false});
-      hoveredFeature = null;
-    }
-
-    if (feature.id && !(hoveredFeature && hoveredFeature.id === feature.id)) {
-      hoveredFeature = {source: feature.source, sourceLayer: feature.sourceLayer, id: feature.id}
-      map.setFeatureState(hoveredFeature, {hover: true});
-    }
-  } else {
-    map.getCanvas().style.cursor = '';
-
-    if (hoveredFeature) {
-      map.setFeatureState(hoveredFeature, {hover: false});
-      hoveredFeature = null;
-    }
+  if (map.isMoving()) {
+    return;
   }
+  pendingHoverPoint = event.point;
+  if (hoverRafId !== null) {
+    return;
+  }
+  hoverRafId = requestAnimationFrame(() => {
+    hoverRafId = null;
+    if (!pendingHoverPoint || map.isMoving()) {
+      return;
+    }
+    const features = map.queryRenderedFeatures(pendingHoverPoint);
+    if (features.length > 0) {
+      map.getCanvas().style.cursor = 'pointer';
+
+      const feature = features[0];
+      if (hoveredFeature && hoveredFeature.id !== feature.id) {
+        map.setFeatureState(hoveredFeature, {hover: false});
+        hoveredFeature = null;
+      }
+
+      if (feature.id && !(hoveredFeature && hoveredFeature.id === feature.id)) {
+        hoveredFeature = {source: feature.source, sourceLayer: feature.sourceLayer, id: feature.id}
+        map.setFeatureState(hoveredFeature, {hover: true});
+      }
+    } else {
+      map.getCanvas().style.cursor = '';
+
+      if (hoveredFeature) {
+        map.setFeatureState(hoveredFeature, {hover: false});
+        hoveredFeature = null;
+      }
+    }
+  });
 });
 
 function closestPointOnLine(point, line) {
@@ -3479,50 +5029,80 @@ function closestPointOnLine(point, line) {
 }
 
 let popup = null;
+
+function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
+  const feature = clickedFeatures[selectedIndex];
+  if (!feature) {
+    return;
+  }
+
+  const coordinates = feature.geometry.type === 'Point'
+    ? feature.geometry.coordinates.slice()
+    : feature.geometry.type === 'LineString'
+      ? closestPointOnLine(clickLngLat, feature.geometry.coordinates)
+      : clickLngLat;
+
+  const iconHeight = 20;
+  const iconWidth = 10;
+  const popupOffsets = {
+    'top': [0, iconHeight],
+    'top-left': [iconWidth, iconHeight],
+    'top-right': [-iconWidth, iconHeight],
+    'bottom': [0, -iconHeight],
+    'bottom-left': [iconWidth, -iconHeight],
+    'bottom-right': [-iconWidth, -iconHeight],
+    'left': [iconWidth, 0],
+    'right': [-iconWidth, 0]
+  };
+
+  if (popup) {
+    popup.remove();
+  }
+
+  const abortController = new AbortController();
+  const content = popupContent(feature, abortController, {
+    index: selectedIndex,
+    total: clickedFeatures.length,
+    onSelect: nextIndex => openFeaturePopup(clickedFeatures, nextIndex, clickLngLat),
+  });
+  if (!content) {
+    return;
+  }
+
+  const openedPopup = new maplibregl.Popup({offset: popupOffsets})
+    .setLngLat(coordinates)
+    .setDOMContent(content)
+    .addTo(map);
+  popup = openedPopup;
+
+  // The popup anchor is chosen from the popup size, which grows once the content has loaded.
+  const contentResizeObserver = new ResizeObserver(() => openedPopup.setOffset(popupOffsets));
+  contentResizeObserver.observe(content);
+
+  popup.on('close', () => {
+    contentResizeObserver.disconnect();
+    abortController.abort('Popup closed');
+  });
+}
+
 map.on('click', event => {
-  const features = map.queryRenderedFeatures(event.point);
-  if (features.length > 0) {
-    const feature = features[0];
-
-    const coordinates = feature.geometry.type === 'Point'
-      ? feature.geometry.coordinates.slice()
-      : feature.geometry.type === 'LineString'
-        ? closestPointOnLine(event.lngLat, feature.geometry.coordinates)
-        : event.lngLat;
-
-    const iconHeight = 20;
-    const iconWidth = 10;
-    const popupOffsets = {
-      'top': [0, iconHeight],
-      'top-left': [iconWidth, iconHeight],
-      'top-right': [-iconWidth, iconHeight],
-      'bottom': [0, -iconHeight],
-      'bottom-left': [iconWidth, -iconHeight],
-      'bottom-right': [-iconWidth, -iconHeight],
-      'left': [iconWidth, 0],
-      'right': [-iconWidth, 0]
+  const rawFeatures = map.queryRenderedFeatures(event.point);
+  const seen = new Set();
+  const inspectableFeatures = rawFeatures.filter(f => {
+    const layerSource = `${f.source}${f.sourceLayer ? `-${f.sourceLayer}` : ''}`;
+    if (!features || !features[layerSource]) {
+      return false;
     }
-
-    if (popup) {
-      popup.remove();
+    const dedupeKey = `${layerSource}:${f.id ?? JSON.stringify(f.properties)}`;
+    if (seen.has(dedupeKey)) {
+      return false;
     }
+    seen.add(dedupeKey);
+    return true;
+  });
 
-    const abortController = new AbortController();
-    const content = popupContent(feature, abortController);
-    const openedPopup = new maplibregl.Popup({offset: popupOffsets})
-      .setLngLat(coordinates)
-      .setDOMContent(content)
-      .addTo(map);
-    popup = openedPopup;
-
-    // The popup anchor is chosen from the popup size, which grows once the content has loaded.
-    const contentResizeObserver = new ResizeObserver(() => openedPopup.setOffset(popupOffsets));
-    contentResizeObserver.observe(content);
-
-    popup.on('close', () => {
-      contentResizeObserver.disconnect();
-      abortController.abort('Popup closed')
-    })
+  if (inspectableFeatures.length > 0) {
+    openFeaturePopup(inspectableFeatures, 0, event.lngLat);
   }
 });
 

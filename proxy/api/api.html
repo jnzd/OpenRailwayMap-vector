@@ -3,12 +3,48 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="OpenRailwayMap API" />
+  <meta name="description" content="OpenRailwayMap API documentation" />
   <title>OpenRailwayMap API</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/image/favicon-32x32.png" />
   <link rel="stylesheet" href="/css/swagger-ui/swagger-ui.css" />
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    .orm-api-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1.5rem;
+      background: #1c2026;
+      color: #f8f9fa;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .orm-api-header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .orm-api-back {
+      color: #31d287;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .orm-api-back:hover,
+    .orm-api-back:focus-visible {
+      text-decoration: underline;
+    }
+  </style>
 </head>
 <body>
-  <div id="swagger-ui"></div>
+  <header class="orm-api-header">
+    <h1>OpenRailwayMap API</h1>
+    <a class="orm-api-back" href="/">← Back to Map</a>
+  </header>
+  <main id="swagger-ui"></main>
   <script src="/js/swagger-ui/swagger-ui.js"></script>
   <script>
     window.onload = () => {

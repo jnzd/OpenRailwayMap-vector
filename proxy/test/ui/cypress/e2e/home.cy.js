@@ -2,13 +2,32 @@
  * The tests below should contain no cy.wait(...)
  * but there is no wait to make cypress wait for map load events.
  */
+function selectPresetOption(name) {
+  cy.get('.maplibregl-ctrl-preset .orm-style-pill-trigger').click()
+  cy.get('.orm-preset-menu.open').should('be.visible')
+  cy.contains('.orm-preset-menu .orm-preset-option', name).click()
+}
+
+function openLayerGroup(groupName) {
+  cy.get('.maplibregl-ctrl-style .orm-style-pill-trigger').click()
+  cy.get('.orm-layers-panel.open').should('be.visible')
+  cy.contains('.orm-layers-panel .orm-layer-row-btn', groupName).click()
+  cy.contains('.orm-layers-panel .orm-layer-group', groupName)
+    .find('.orm-layer-options-wrap')
+    .should('be.visible')
+}
+
+function selectLayerOption(groupName, optionName) {
+  cy.contains('.orm-layers-panel .orm-layer-group', groupName)
+    .contains('.orm-option-chip', optionName)
+    .click()
+}
+
 describe('home page', () => {
   it('switching presets (light mode)', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Presets').click()
-
-    cy.contains('.maplibregl-ctrl-preset button', 'Infrastructure').click()
+    selectPresetOption('Infrastructure')
     cy.url().should('not.include', 'tracks=')
 
     cy.wait(3000)
@@ -25,37 +44,37 @@ describe('home page', () => {
     cy.get('.date-display').should('have.value', 'present')
     cy.url().should('not.include', 'date=')
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Speed').click()
+    selectPresetOption('Speed')
     cy.url().should('include', 'tracks=speed')
 
     cy.wait(3000)
     cy.screenshot()
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Train protection').click()
+    selectPresetOption('Train protection')
     cy.url().should('include', 'tracks=train_protection')
 
     cy.wait(3000)
     cy.screenshot()
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Electrification').click()
+    selectPresetOption('Electrification')
     cy.url().should('include', 'tracks=voltage_frequency')
 
     cy.wait(3000)
     cy.screenshot()
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Track').click()
+    selectPresetOption('Track')
     cy.url().should('include', 'tracks=gauge')
 
     cy.wait(3000)
     cy.screenshot()
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Operator').click()
+    selectPresetOption('Operator')
     cy.url().should('include', 'tracks=operator')
 
     cy.wait(3000)
     cy.screenshot()
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Routes').click()
+    selectPresetOption('Routes')
     cy.url().should('include', 'tracks=routes')
 
     cy.wait(3000)
@@ -65,345 +84,189 @@ describe('home page', () => {
   it('switching style, tracks', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    const button = cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-    button.click()
-    button.get('.maplibregl-ctrl-style-popup-container').should('be.visible')
+    openLayerGroup('Tracks')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Usage')
-      .click()
-
+    selectLayerOption('Tracks', 'Usage')
     cy.url().should('not.include', 'tracks=')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Speed')
-      .click()
-
+    selectLayerOption('Tracks', 'Speed')
     cy.url().should('include', 'tracks=speed')
 
-
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Train protection')
-      .click()
-
+    selectLayerOption('Tracks', 'Train protection')
     cy.url().should('include', 'tracks=train_protection')
 
-
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Voltage & frequency')
-      .click()
-
+    selectLayerOption('Tracks', 'Voltage & frequency')
     cy.url().should('include', 'tracks=voltage_frequency')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Maximum current')
-      .click()
-
+    selectLayerOption('Tracks', 'Maximum current')
     cy.url().should('include', 'tracks=maximum_current')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Electrical power')
-      .click()
-
+    selectLayerOption('Tracks', 'Electrical power')
     cy.url().should('include', 'tracks=power')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Track gauge')
-      .click()
-
+    selectLayerOption('Tracks', 'Track gauge')
     cy.url().should('include', 'tracks=gauge')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Loading gauge')
-      .click()
-
+    selectLayerOption('Tracks', 'Loading gauge')
     cy.url().should('include', 'tracks=loading_gauge')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Track class')
-      .click()
-
+    selectLayerOption('Tracks', 'Track class')
     cy.url().should('include', 'tracks=track_class')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Operator')
-      .click()
-
+    selectLayerOption('Tracks', 'Operator')
     cy.url().should('include', 'tracks=operator')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Routes')
-      .click()
-
+    selectLayerOption('Tracks', 'Routes')
     cy.url().should('include', 'tracks=routes')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
-      .contains('button', 'Number of tracks')
-      .click()
-
+    selectLayerOption('Tracks', 'Number of tracks')
     cy.url().should('include', 'tracks=passenger_lines')
   })
 
   it('switching style, stations', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    const button = cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Stations')
-    button.click()
-    button.get('.maplibregl-ctrl-style-popup-container').should('be.visible')
+    openLayerGroup('Stations')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Stations')
-      .contains('button', 'Modality')
-      .click()
-
+    selectLayerOption('Stations', 'Modality')
     cy.url().should('not.include', 'stations=')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Stations')
-      .contains('button', 'Operator')
-      .click()
-
+    selectLayerOption('Stations', 'Operator')
     cy.url().should('include', 'stations=operator')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Stations')
-      .contains('button', 'None')
-      .click()
-
+    selectLayerOption('Stations', 'None')
     cy.url().should('include', 'stations=none')
   })
 
   it('switching style, platforms', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    const button = cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Platforms')
-    button.click()
-    button.get('.maplibregl-ctrl-style-popup-container').should('be.visible')
+    openLayerGroup('Platforms')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Platforms')
-      .contains('button', 'Plain')
-      .click()
-
+    selectLayerOption('Platforms', 'Plain')
     cy.url().should('not.include', 'platforms=')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Platforms')
-      .contains('button', 'None')
-      .click()
-
+    selectLayerOption('Platforms', 'None')
     cy.url().should('include', 'platforms=none')
   })
 
   it('switching style, switches', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    const button = cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Switches')
-    button.click()
-    button.get('.maplibregl-ctrl-style-popup-container').should('be.visible')
+    openLayerGroup('Switches')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Switches')
-      .contains('button', 'Plain')
-      .click()
-
+    selectLayerOption('Switches', 'Plain')
     cy.url().should('not.include', 'switches=')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Switches')
-      .contains('button', 'None')
-      .click()
-
+    selectLayerOption('Switches', 'None')
     cy.url().should('include', 'switches=none')
   })
 
   it('switching style, signals', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    const button = cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Signals')
-    button.click()
-    button.get('.maplibregl-ctrl-style-popup-container').should('be.visible')
+    openLayerGroup('Signals')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Signals')
-      .contains('button', 'Main')
-      .click()
-
+    selectLayerOption('Signals', 'Main')
     cy.url().should('include', 'signals=[main]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Signals')
-      .contains('button', 'Distant')
-      .click()
-
+    selectLayerOption('Signals', 'Distant')
     cy.url().should('include', 'signals=[main,distant]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Signals')
-      .contains('button', 'Speed')
-      .click()
-
+    selectLayerOption('Signals', 'Speed')
     cy.url().should('include', 'signals=[main,distant,speed]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Signals')
-      .contains('button', 'Train protection')
-      .click()
-
+    selectLayerOption('Signals', 'Train protection')
     cy.url().should('include', 'signals=[main,distant,speed,train_protection]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Signals')
-      .contains('button', 'Electricity')
-      .click()
-
+    selectLayerOption('Signals', 'Electricity')
     cy.url().should('include', 'signals=[main,distant,speed,train_protection,electricity]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Signals')
-      .contains('button', 'Station')
-      .click()
-
+    selectLayerOption('Signals', 'Station')
     cy.url().should('include', 'signals=[main,distant,speed,train_protection,electricity,station]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Signals')
-      .contains('button', 'Radio')
-      .click()
-
+    selectLayerOption('Signals', 'Radio')
     cy.url().should('include', 'signals=[main,distant,speed,train_protection,electricity,station,radio]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Signals')
-      .contains('button', 'Shunting')
-      .click()
-
+    selectLayerOption('Signals', 'Shunting')
     cy.url().should('include', 'signals=[main,distant,speed,train_protection,electricity,station,radio,shunting]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Signals')
-      .contains('button', 'Other')
-      .click()
-
+    selectLayerOption('Signals', 'Other')
     cy.url().should('include', 'signals=[main,distant,speed,train_protection,electricity,station,radio,shunting,other]')
   })
 
   it('switching style, points of interest', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    const button = cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Points of interest')
-    button.click()
-    button.get('.maplibregl-ctrl-style-popup-container').should('be.visible')
+    openLayerGroup('Points of interest')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Points of interest')
-      .contains('button', 'Radio')
-      .click()
-
+    selectLayerOption('Points of interest', 'Radio')
     cy.url().should('include', 'pois=[facility,equipment,level_crossing,train_protection]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Points of interest')
-      .contains('button', 'Radio')
-      .click()
-
+    selectLayerOption('Points of interest', 'Radio')
     cy.url().should('not.include', 'pois=')
 
-
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Points of interest')
-      .contains('button', 'Facility')
-      .click()
-
+    selectLayerOption('Points of interest', 'Facility')
     cy.url().should('include', 'pois=[equipment,level_crossing,train_protection,radio]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Points of interest')
-      .contains('button', 'Equipment')
-      .click()
-
+    selectLayerOption('Points of interest', 'Equipment')
     cy.url().should('include', 'pois=[level_crossing,train_protection,radio]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Points of interest')
-      .contains('button', 'Operator')
-      .click()
-
+    selectLayerOption('Points of interest', 'Operator')
     cy.url().should('include', 'pois=[level_crossing,train_protection,radio,operator]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Points of interest')
-      .contains('button', 'Vacancy detection')
-      .click()
-
+    selectLayerOption('Points of interest', 'Vacancy detection')
     cy.url().should('include', 'pois=[level_crossing,train_protection,radio,operator,vacancy_detection]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Points of interest')
-      .contains('button', 'Electrical equipment')
-      .click()
-
+    selectLayerOption('Points of interest', 'Electrical equipment')
     cy.url().should('include', 'pois=[level_crossing,train_protection,radio,operator,vacancy_detection,electrical_equipment]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Points of interest')
-      .contains('button', 'Level crossing')
-      .click()
-
+    selectLayerOption('Points of interest', 'Level crossing')
     cy.url().should('include', 'pois=[train_protection,radio,operator,vacancy_detection,electrical_equipment]')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Points of interest')
-      .contains('button', 'Train protection')
-      .click()
-
+    selectLayerOption('Points of interest', 'Train protection')
     cy.url().should('include', 'pois=[radio,operator,vacancy_detection,electrical_equipment]')
   })
 
   it('switching style, boxes', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    const button = cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Boxes')
-    button.click()
-    button.get('.maplibregl-ctrl-style-popup-container').should('be.visible')
+    openLayerGroup('Boxes')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Boxes')
-      .contains('button', 'Plain')
-      .click()
-
+    selectLayerOption('Boxes', 'Plain')
     cy.url().should('include', 'boxes=plain')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Boxes')
-      .contains('button', 'Operator')
-      .click()
-
+    selectLayerOption('Boxes', 'Operator')
     cy.url().should('include', 'boxes=operator')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Boxes')
-      .contains('button', 'None')
-      .click()
-
+    selectLayerOption('Boxes', 'None')
     cy.url().should('not.include', 'boxes=')
   })
 
   it('switching style, substations', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    const button = cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Substations')
-    button.click()
-    button.get('.maplibregl-ctrl-style-popup-container').should('be.visible')
+    openLayerGroup('Substations')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Substations')
-      .contains('button', 'Plain')
-      .click()
-
+    selectLayerOption('Substations', 'Plain')
     cy.url().should('include', 'substations=plain')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Substations')
-      .contains('button', 'None')
-      .click()
-
+    selectLayerOption('Substations', 'None')
     cy.url().should('not.include', 'substations=')
   })
 
   it('switching style, catenaries', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    const button = cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Catenaries')
-    button.click()
-    button.get('.maplibregl-ctrl-style-popup-container').should('be.visible')
+    openLayerGroup('Catenaries')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Catenaries')
-      .contains('button', 'Plain')
-      .click()
-
+    selectLayerOption('Catenaries', 'Plain')
     cy.url().should('include', 'catenaries=plain')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Catenaries')
-      .contains('button', 'Operator')
-      .click()
-
+    selectLayerOption('Catenaries', 'Operator')
     cy.url().should('include', 'catenaries=operator')
 
-    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Catenaries')
-      .contains('button', 'None')
-      .click()
-
+    selectLayerOption('Catenaries', 'None')
     cy.url().should('not.include', 'catenaries=')
   })
 
@@ -434,39 +297,37 @@ describe('home page', () => {
     cy.get('.date-display').should('have.value', 'present')
     cy.url().should('not.include', 'date=')
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Presets').click()
-
-    cy.contains('.maplibregl-ctrl-preset button', 'Speed').click()
+    selectPresetOption('Speed')
     cy.url().should('include', 'tracks=speed')
 
     cy.wait(3000)
     cy.screenshot()
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Train protection').click()
+    selectPresetOption('Train protection')
     cy.url().should('include', 'tracks=train_protection')
 
     cy.wait(3000)
     cy.screenshot()
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Electrification').click()
+    selectPresetOption('Electrification')
     cy.url().should('include', 'tracks=voltage_frequency')
 
     cy.wait(3000)
     cy.screenshot()
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Track').click()
+    selectPresetOption('Track')
     cy.url().should('include', 'tracks=gauge')
 
     cy.wait(3000)
     cy.screenshot()
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Operator').click()
+    selectPresetOption('Operator')
     cy.url().should('include', 'tracks=operator')
 
     cy.wait(3000)
     cy.screenshot()
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Routes').click()
+    selectPresetOption('Routes')
     cy.url().should('include', 'tracks=routes')
 
     cy.wait(3000)
@@ -477,24 +338,24 @@ describe('home page', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
     // Open legend
-    cy.contains('button.maplibregl-ctrl-legend', 'Legend').click()
+    cy.get('button.maplibregl-ctrl-legend').click()
+    cy.get('.legend-container.open').should('be.visible')
+    cy.get('.legend-item-row').should('have.length.greaterThan', 0)
 
-    // TODO assert legend
     cy.wait(3000)
     cy.screenshot()
 
     // Close legend
-    cy.contains('button.maplibregl-ctrl-legend', 'Legend').click()
+    cy.get('.legend-container .btn-close').click()
+    cy.get('.legend-container.open').should('not.exist')
   })
 
   it('search', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    cy.get('button').contains('Search').click()
+    cy.get('.orm-search-input').type('berlin{enter}')
 
-    cy.get('input[type=search]').type('berlin{enter}')
-
-    cy.contains('Berlin Hauptbahnhof').click()
+    cy.contains('.orm-search-result-item', 'Berlin Hauptbahnhof').click()
 
     cy.wait(3000)
     cy.screenshot()
@@ -503,11 +364,9 @@ describe('home page', () => {
   it('search, show on map', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    cy.get('button').contains('Search').click()
+    cy.get('.orm-search-input').type('berlin{enter}')
 
-    cy.get('input[type=search]').type('berlin{enter}')
-
-    cy.contains('Show on map').click()
+    cy.contains('.orm-search-results-actions button', 'Show on map').click()
 
     cy.wait(3000)
     cy.screenshot()
@@ -525,9 +384,10 @@ describe('home page', () => {
   it('news', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    cy.get('.maplibregl-ctrl-news').click()
+    cy.get('.maplibregl-ctrl-configuration').click()
+    cy.contains('#configuration-backdrop button', 'News & Updates').click()
 
-    cy.contains('News').should('be.visible')
+    cy.contains('#news-backdrop', 'News & Updates').should('be.visible')
     cy.screenshot()
   })
 })

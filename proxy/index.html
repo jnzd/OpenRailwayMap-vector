@@ -3,8 +3,9 @@
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#ffffff" id="theme-color-meta">
 
   <link rel="apple-touch-icon" sizes="180x180" href="image/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="image/favicon-32x32.png">
@@ -35,324 +36,282 @@
 </head>
 
 <body>
-<div id="search-backdrop" class="modal backdrop" tabindex="-1" role="dialog">
-  <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-    <div class="modal-content">
+<div id="configuration-backdrop" class="modal backdrop orm-drawer-backdrop" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="configuration-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable orm-drawer-dialog" role="document">
+    <div class="modal-content orm-modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Search</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="hideSearch()"></button>
-      </div>
-      <div class="modal-body">
-        <ul class="nav nav-pills mb-2">
-          <li class="nav-item">
-            <a id="search-facilities-tab" class="nav-link active" href="javascript:searchFacilities()">Facilities</a>
-          </li>
-          <li class="nav-item">
-            <a id="search-milestones-tab" class="nav-link" href="javascript:searchMilestones()">Milestones</a>
-          </li>
-        </ul>
-        <form id="search-facilities-form">
-          <div class="mb-3">
-            <label class="form-label">Search by</label>
-            <div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="type" id="search-all" value="all" checked>
-                <label class="form-check-label" for="search-all">All</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="type" id="search-name" value="name">
-                <label class="form-check-label" for="search-name">Name</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="type" id="search-ref" value="ref">
-                <label class="form-check-label" for="search-ref">Reference</label>
-              </div>
-            </div>
-          </div>
-          <div class="input-group mb-3">
-            <input type="search" id="facility-term" name="term" class="form-control" placeholder="Bruxelles, EAHS, 8000294" minlength="2" required>
-            <button class="btn btn-success" type="submit">Search</button>
-          </div>
-        </form>
-        <form id="search-milestones-form">
-          <div class="row">
-              <div class="col">
-                <div class="input-group mb-3">
-                  <label class="input-group-text" for="milestone-ref">Reference</label>
-                  <input type="text" id="milestone-ref" name="ref" class="form-control" placeholder="6020" required>
-                </div>
-              </div>
-              <div class="col">
-                <div class="input-group mb-3">
-                  <label class="input-group-text" for="milestone-position">Position</label>
-                  <input type="number" id="milestone-position" name="position" class="form-control" placeholder="22.7" min="0" step="0.1" required>
-                </div>
-              </div>
-              <div class="col flex-grow-0">
-                <button class="btn btn-success" type="submit">Search</button>
-              </div>
-            </div>
-        </form>
-        <div id="search-results"></div>
-      </div>
-    </div>
-  </div>
-</div>
-<div id="configuration-backdrop" class="modal backdrop" tabindex="-1" role="dialog">
-  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Map configuration</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="hideConfiguration()"></button>
-      </div>
-      <div class="modal-header">
-        <ul class="nav nav-pills">
-          <li class="nav-item">
-            <a id="configure-general" class="nav-link active" href="javascript:configureGeneral()">General</a>
-          </li>
-          <li class="nav-item">
-            <a id="configure-standard" class="nav-link" href="javascript:configureStandard()">Infrastructure</a>
-          </li>
-        </ul>
+        <h2 id="configuration-modal-title" class="modal-title h5 mb-0">Map configuration</h2>
+        <button type="button" class="btn-close" aria-label="Close map configuration" onclick="hideConfiguration()"></button>
       </div>
       <div class="modal-body" id="configure-general-body">
-        <form>
-          <div class="mb-4">
-            <label for="backgroundSaturation" class="form-label">Background map saturation</label>
-            <input type="range" min="0.0" max="1.0" step="0.05" class="form-range" id="backgroundSaturation" onchange="updateConfiguration('backgroundSaturation', parseFloat(this.value)); updateBackgroundMapContainer();">
-            <small class="form-text">
-              Control the saturation of the background map. The smallest value makes the map grayscale, while the largest value makes the map full color.
-            </small>
-          </div>
-          <div class="mb-4">
-            <label for="backgroundOpacity" class="form-label">Background map opacity</label>
-            <input type="range" min="0.0" max="1.0" step="0.05" class="form-range" id="backgroundOpacity" onchange="updateConfiguration('backgroundOpacity', parseFloat(this.value)); updateBackgroundMapContainer();">
-            <small class="form-text">
-              Control the opacity of the background map. The smallest value makes the map transparent, while the largest value makes the map opaque.
-            </small>
-          </div>
-          <div class="mb-4">
-            <label for="backgroundUrl" class="form-label">Background map tile URL</label>
-            <div class="mb-1">
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="backgroundType" id="backgroundTypeRaster" value="raster" checked onchange="updateConfiguration('backgroundType', 'raster'); updateBackgroundMapStyle();">
-                <label class="form-check-label" for="backgroundTypeRaster">Raster</label>
+        <form onsubmit="return false;">
+          <section class="orm-settings-section" aria-labelledby="settings-appearance-heading">
+            <h3 id="settings-appearance-heading" class="orm-settings-heading">Appearance &amp; Background</h3>
+
+            <fieldset class="mb-3 orm-fieldset">
+              <legend class="form-label orm-legend-label">Theme</legend>
+              <div class="btn-group w-100" role="group" aria-label="Theme selection">
+                <input class="btn-check" type="radio" name="theme" id="themeSystem" value="system" checked onchange="onThemeChange('system');">
+                <label class="btn btn-outline-secondary btn-sm" for="themeSystem">System</label>
+                <input class="btn-check" type="radio" name="theme" id="themeLight" value="light" onchange="onThemeChange('light');">
+                <label class="btn btn-outline-secondary btn-sm" for="themeLight">Light</label>
+                <input class="btn-check" type="radio" name="theme" id="themeDark" value="dark" onchange="onThemeChange('dark');">
+                <label class="btn btn-outline-secondary btn-sm" for="themeDark">Dark</label>
               </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="backgroundType" id="backgroundTypeVector" value="vector" onchange="updateConfiguration('backgroundType', 'vector'); updateBackgroundMapStyle();">
-                <label class="form-check-label" for="backgroundTypeVector">Vector</label>
+              <small class="form-text text-body-secondary">
+                Follows your system preference by default, or lock to light or dark mode.
+              </small>
+            </fieldset>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="backgroundSaturation" class="form-label mb-0">Background saturation</label>
+                <output id="backgroundSaturationValue" for="backgroundSaturation" class="orm-range-output">0%</output>
+              </div>
+              <input type="range" min="0.0" max="1.0" step="0.05" class="form-range" id="backgroundSaturation" oninput="onBackgroundSaturationInput(this.value)" onchange="onBackgroundSaturationInput(this.value)">
+              <small class="form-text text-body-secondary">
+                0% makes the background grayscale so railway tracks stand out; 100% shows full color.
+              </small>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="backgroundOpacity" class="form-label mb-0">Background opacity</label>
+                <output id="backgroundOpacityValue" for="backgroundOpacity" class="orm-range-output">35%</output>
+              </div>
+              <input type="range" min="0.0" max="1.0" step="0.05" class="form-range" id="backgroundOpacity" oninput="onBackgroundOpacityInput(this.value)" onchange="onBackgroundOpacityInput(this.value)">
+              <small class="form-text text-body-secondary">
+                0% hides the background map; 100% makes it fully opaque.
+              </small>
+            </div>
+
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" role="switch" id="backgroundDarkInvert" onchange="onBackgroundDarkInvertChange(this.checked)">
+              <label class="form-check-label" for="backgroundDarkInvert">Adapt bright background map for dark mode</label>
+              <div class="form-text text-body-secondary">
+                Inverts light raster basemaps when Dark theme is active for better track contrast.
               </div>
             </div>
-            <input type="url" required class="form-control" id="backgroundUrl" onchange="updateConfiguration('backgroundUrl', this.value); updateBackgroundMapStyle();">
-            <small class="form-text">
-              The tile URL for the background map.<br>
-              Raster tiles: A URL serving raster tiles. See <a href="https://wiki.openstreetmap.org/wiki/Raster_tile_providers" target="_blank">the wiki</a> for a list of raster tile providers, for example <code>https://tile.openstreetmap.org/{z}/{x}/{y}.png</code>.<br>
-              Vector tiles: A URL specifying a vector style. See <a href="https://wiki.openstreetmap.org/wiki/Vector_tiles#Providers" target="_blank">the wiki</a> for a list of vector tile providers, for example <code>https://tiles-eu.stadiamaps.com/styles/alidade_smooth.json?api_key=REGISTER_FOR_API_KEY</code> (<a href="https://client.stadiamaps.com/accounts/login/?next=/dashboard/" target="_blank">registration is required for Stadia Maps</a> to get an API key).
-            </small>
-          </div>
-          <div class="mb-4">
-            <label for="backgroundUrl" class="form-label">Background hill shade</label>
-            <div class="mb-1">
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="backgroundHillShade" id="backgroundHillShadeDisabled" value="disabled" checked onchange="enableHillShade()">
-                <label class="form-check-label" for="backgroundHillShadeDisabled">Disabled</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="backgroundHillShade" id="backgroundHillShadeEnabled" value="enabled" onchange="disableHillShade()">
-                <label class="form-check-label" for="backgroundHillShadeEnabled">Enabled</label>
+
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" role="switch" id="backgroundHillShade" onchange="onHillShadeChange(this.checked)">
+              <label class="form-check-label" for="backgroundHillShade">Background hill shade</label>
+              <div class="form-text text-body-secondary">
+                Show terrain elevation shading behind the railway network.
               </div>
             </div>
-            <small class="form-text">
-              Control whether the background map shows the hillshade overlay.
-            </small>
-          </div>
-          <div class="mb-4">
-            <label class="form-label">Theme</label>
-            <div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="theme" id="themeSystem" value="system" checked onchange="onThemeChange('system');">
-                <label class="form-check-label" for="themeSystem">System</label>
+
+            <div class="mb-3">
+              <label for="backgroundPresetSelect" class="form-label">Background map source</label>
+              <select id="backgroundPresetSelect" class="form-select form-select-sm mb-2" onchange="onBackgroundPresetChange(this.value)">
+                <option value="osm">OpenStreetMap Standard (Raster)</option>
+                <option value="carto-light">CARTO Positron Light (Raster)</option>
+                <option value="carto-dark">CARTO Dark Matter (Raster)</option>
+                <option value="opentopomap">OpenTopoMap (Raster)</option>
+                <option value="custom">Custom URL…</option>
+              </select>
+              <fieldset class="mb-2 orm-fieldset">
+                <legend class="visually-hidden">Background tile type</legend>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" name="backgroundType" id="backgroundTypeRaster" value="raster" checked onchange="onBackgroundTypeChange('raster')">
+                  <label class="form-check-label" for="backgroundTypeRaster">Raster</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" name="backgroundType" id="backgroundTypeVector" value="vector" onchange="onBackgroundTypeChange('vector')">
+                  <label class="form-check-label" for="backgroundTypeVector">Vector</label>
+                </div>
+              </fieldset>
+              <label for="backgroundUrl" class="visually-hidden">Background map tile URL</label>
+              <input type="url" required class="form-control form-control-sm" id="backgroundUrl" onchange="onBackgroundUrlChange(this.value)">
+              <small class="form-text text-body-secondary">
+                Use a <a href="https://wiki.openstreetmap.org/wiki/Raster_tile_providers" target="_blank" rel="noopener noreferrer">raster tile URL</a> (e.g. <code>https://tile.openstreetmap.org/{z}/{x}/{y}.png</code>) or a <a href="https://wiki.openstreetmap.org/wiki/Vector_tiles#Providers" target="_blank" rel="noopener noreferrer">vector style JSON URL</a>.
+              </small>
+            </div>
+          </section>
+
+          <section class="orm-settings-section" aria-labelledby="settings-layers-heading">
+            <h3 id="settings-layers-heading" class="orm-settings-heading">Infrastructure &amp; History</h3>
+
+            <fieldset class="mb-3 orm-fieldset">
+              <legend class="form-label orm-legend-label">Future railway infrastructure</legend>
+              <div class="d-flex flex-column gap-1">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="future-infrastructure" id="futureInfrastructureNone" value="none" onchange="onFutureInfrastructureChange('none');">
+                  <label class="form-check-label" for="futureInfrastructureNone">None</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="future-infrastructure" id="futureInfrastructureConstruction" value="construction" onchange="onFutureInfrastructureChange('construction');">
+                  <label class="form-check-label" for="futureInfrastructureConstruction">Under construction</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="future-infrastructure" id="futureInfrastructureConstructionProposed" value="construction-proposed" checked onchange="onFutureInfrastructureChange('construction-proposed');">
+                  <label class="form-check-label" for="futureInfrastructureConstructionProposed">Under construction and proposed</label>
+                </div>
               </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="theme" id="themeLight" value="light" onchange="onThemeChange('light');">
-                <label class="form-check-label" for="themeLight">Light</label>
+              <small class="form-text text-body-secondary">
+                Control which planned or under-construction lines appear on the map.
+              </small>
+            </fieldset>
+
+            <fieldset class="mb-3 orm-fieldset">
+              <legend class="form-label orm-legend-label">Historical railway infrastructure</legend>
+              <div class="d-flex flex-column gap-1">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="historical-infrastructure" id="historicalInfrastructureNone" value="none" onchange="onHistoricalInfrastructureChange('none');">
+                  <label class="form-check-label" for="historicalInfrastructureNone">None</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="historical-infrastructure" id="historicalInfrastructureOpenHistoricalMap" value="openhistoricalmap" checked onchange="onHistoricalInfrastructureChange('openhistoricalmap');">
+                  <label class="form-check-label" for="historicalInfrastructureOpenHistoricalMap">OpenHistoricalMap (enables timeline)</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="historical-infrastructure" id="historicalInfrastructureOpenStreetMap" value="openstreetmap" onchange="onHistoricalInfrastructureChange('openstreetmap');">
+                  <label class="form-check-label" for="historicalInfrastructureOpenStreetMap">OpenStreetMap (abandoned &amp; razed)</label>
+                </div>
               </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="theme" id="themeDark" value="dark" onchange="onThemeChange('dark');">
-                <label class="form-check-label" for="themeDark">Dark</label>
+              <small class="form-text text-body-secondary">
+                <strong>Note:</strong> Tagging demolished railways in OpenStreetMap is <a target="_blank" rel="noopener noreferrer" href="https://wiki.openstreetmap.org/wiki/Demolished_railways">discouraged</a>; prefer <a href="https://www.openhistoricalmap.org/" target="_blank" rel="noopener noreferrer">OpenHistoricalMap</a> for historical data.
+              </small>
+            </fieldset>
+          </section>
+
+          <section class="orm-settings-section" aria-labelledby="settings-labels-heading">
+            <h3 id="settings-labels-heading" class="orm-settings-heading">Labels &amp; Language</h3>
+
+            <fieldset class="mb-3 orm-fieldset">
+              <legend class="form-label orm-legend-label">Station labels (zoom 5–10)</legend>
+              <div class="btn-group w-100" role="group" aria-label="Low-zoom station labels">
+                <input class="btn-check" type="radio" name="station-label" id="stationLabelReference" value="label" checked onchange="onStationLabelChange('label');">
+                <label class="btn btn-outline-secondary btn-sm" for="stationLabelReference">Reference</label>
+                <input class="btn-check" type="radio" name="station-label" id="stationLabelName" value="name" onchange="onStationLabelChange('name');">
+                <label class="btn btn-outline-secondary btn-sm" for="stationLabelName">Name</label>
+              </div>
+              <small class="form-text text-body-secondary">
+                From zoom 10 onwards, station names are always displayed.
+              </small>
+            </fieldset>
+
+            <fieldset class="mb-3 orm-fieldset">
+              <legend class="form-label orm-legend-label">Localization</legend>
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <div class="form-check mb-0">
+                  <input class="form-check-input" type="radio" name="localization" id="localizationDisabled" value="disabled" onchange="disableLocalization(); localizationCustomLanguageControl.disabled = true">
+                  <label class="form-check-label" for="localizationDisabled">Disabled</label>
+                </div>
+                <div class="form-check mb-0">
+                  <input class="form-check-input" type="radio" name="localization" id="localizationAutomatic" value="automatic" checked onchange="automaticLocalization(); localizationCustomLanguageControl.disabled = true">
+                  <label class="form-check-label" for="localizationAutomatic">Automatic</label>
+                </div>
+                <div class="form-check mb-0">
+                  <input class="form-check-input" type="radio" name="localization" id="localizationCustom" value="custom" onchange="customLocalization(localizationCustomLanguageControl.value); localizationCustomLanguageControl.disabled = false; localizationCustomLanguageControl.focus()">
+                  <label class="form-check-label" for="localizationCustom">Custom</label>
+                </div>
+                <label for="localizationCustomLanguage" class="visually-hidden">Custom ISO 639-1 language codes</label>
+                <input type="text" class="form-control form-control-sm orm-lang-input" name="localization-language" placeholder="de, ja, en" onchange="customLocalization(this.value)" id="localizationCustomLanguage">
+              </div>
+              <small class="form-text text-body-secondary">
+                Comma-separated <a href="https://en.wikipedia.org/wiki/ISO_639-1" target="_blank" rel="noopener noreferrer">ISO 639-1</a> codes in order of preference, e.g. <code>de, ja, en</code> for German, Japanese, and English.
+              </small>
+            </fieldset>
+          </section>
+
+          <section class="orm-settings-section" aria-labelledby="settings-mapping-heading">
+            <h3 id="settings-mapping-heading" class="orm-settings-heading">Mapping &amp; Diagnostics</h3>
+
+            <fieldset class="mb-3 orm-fieldset">
+              <legend class="form-label orm-legend-label">Preferred OSM editor</legend>
+              <div class="btn-group w-100" role="group" aria-label="Preferred OSM editor">
+                <input class="btn-check" type="radio" name="editor" id="editorID" value="id" checked onchange="onEditorChange('id');">
+                <label class="btn btn-outline-secondary btn-sm" for="editorID">iD (Browser)</label>
+                <input class="btn-check" type="radio" name="editor" id="editorJOSM" value="josm" onchange="onEditorChange('josm');">
+                <label class="btn btn-outline-secondary btn-sm" for="editorJOSM">JOSM (Desktop)</label>
+              </div>
+              <small class="form-text text-body-secondary">
+                <a href="https://ideditor.com/" target="_blank" rel="noopener noreferrer">iD</a> opens in your browser. <a href="https://josm.openstreetmap.de/" target="_blank" rel="noopener noreferrer">JOSM</a> requires <a href="https://josm.openstreetmap.de/wiki/Help/Preferences/RemoteControl" target="_blank" rel="noopener noreferrer">Remote Control</a> enabled (also compatible with <a href="https://merkaartor.be/" target="_blank" rel="noopener noreferrer">Merkaartor</a>).
+              </small>
+            </fieldset>
+
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" role="switch" id="diagnosticsEnabled" onchange="onDiagnosticsChange(this.checked)">
+              <label class="form-check-label" for="diagnosticsEnabled">OpenStreetMap diagnostics</label>
+              <div class="form-text text-body-secondary">
+                Highlight features with missing or incorrect OSM tags; click a highlighted feature for resolution tips.
               </div>
             </div>
-            <small class="form-text">
-              Control the theme of OpenRailwayMap. The default is to follow the system and browser preferences. A light or dark theme can also be configured.
-            </small>
-          </div>
-          <div class="mb-4">
-            <label class="form-label">Future railway infrastructure</label>
-            <div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="future-infrastructure" id="futureInfrastructureNone" value="none" checked onchange="onFutureInfrastructureChange('none');">
-                <label class="form-check-label" for="futureInfrastructureNone">None</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="future-infrastructure" id="futureInfrastructureConstruction" value="construction" onchange="onFutureInfrastructureChange('construction');">
-                <label class="form-check-label" for="futureInfrastructureConstruction">Under construction</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="future-infrastructure" id="futureInfrastructureConstructionProposed" value="construction-proposed" onchange="onFutureInfrastructureChange('construction-proposed');">
-                <label class="form-check-label" for="futureInfrastructureConstructionProposed">Under construction and proposed</label>
-              </div>
+          </section>
+
+          <section class="orm-settings-section" aria-labelledby="settings-about-heading">
+            <h3 id="settings-about-heading" class="orm-settings-heading">OpenRailwayMap</h3>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2" onclick="showNews()">
+                <span>News &amp; Updates</span>
+                <span id="news-unread-badge" class="badge rounded-pill text-bg-primary d-none">New</span>
+              </button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="showAbout()">About</button>
+              <a class="btn btn-outline-secondary btn-sm" href="/api.html" target="_blank" rel="noopener noreferrer">API Docs</a>
             </div>
-            <small class="form-text">
-              Control which future infrastructure should be shown on the map.
-            </small>
-          </div>
-          <div class="mb-4">
-            <label class="form-label">Historical railway infrastructure</label>
-            <div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="historical-infrastructure" id="historicalInfrastructureNone" value="none" checked onchange="onHistoricalInfrastructureChange('none');">
-                <label class="form-check-label" for="historicalInfrastructureNone">None</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="historical-infrastructure" id="historicalInfrastructureOpenHistoricalMap" value="openhistoricalmap" onchange="onHistoricalInfrastructureChange('openhistoricalmap');">
-                <label class="form-check-label" for="historicalInfrastructureOpenHistoricalMap">OpenHistoricalMap</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="historical-infrastructure" id="historicalInfrastructureOpenStreetMap" value="openstreetmap" onchange="onHistoricalInfrastructureChange('openstreetmap');">
-                <label class="form-check-label" for="historicalInfrastructureOpenStreetMap">OpenStreetMap</label>
-              </div>
-            </div>
-            <small class="form-text">
-              Control how historical railway infrastructure should be shown on the map.<br>
-              <b>Note:</b> Tagging non-existing features in OpenStreetMap like demolished railways is <a target="_blank" href="https://wiki.openstreetmap.org/wiki/Demolished_railways">discouraged</a>. It is encouraged instead to use <a href="https://www.openhistoricalmap.org/" target="_blank">the OpenHistoricalMap</a> to create and maintain historical data.
-            </small>
-          </div>
-          <div class="mb-4">
-            <label class="form-label">Editor</label>
-            <div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="editor" id="editorID" value="id" checked onchange="onEditorChange('id');">
-                <label class="form-check-label" for="editorID">iD</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="editor" id="editorJOSM" value="josm" onchange="onEditorChange('josm');">
-                <label class="form-check-label" for="editorJOSM">JOSM</label>
-              </div>
-            </div>
-            <small class="form-text">
-              <a href="https://ideditor.com/" target="_blank">iD</a> is an in-browser application used as default editor at <a href="https://openstreetmap.org" target="_blank">openstreetmap.org</a>.<br>
-              <a href="https://josm.openstreetmap.de/" target="_blank">JOSM</a> is a local desktop application. Ensure that the option <a href="https://josm.openstreetmap.de/wiki/Help/Preferences/RemoteControl" target="_blank">Remote control</a> is enabled. The JOSM integration also works with compatible remote-controllable apps like <a href="https://merkaartor.be/" target="_blank">Merkaartor</a>.
-            </small>
-          </div>
-          <div class="mb-4">
-            <label class="form-label">Localization</label>
-            <div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="localization" id="localizationDisabled" value="label" onchange="disableLocalization(); localizationCustomLanguageControl.disabled = true">
-                <label class="form-check-label" for="localizationDisabled">Disabled</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="localization" id="localizationAutomatic" value="name" checked onchange="automaticLocalization(); localizationCustomLanguageControl.disabled = true">
-                <label class="form-check-label" for="localizationAutomatic">Automatic</label>
-              </div>
-              <div class="form-check form-check-inline" style="margin-right: 0.3rem">
-                <input class="form-check-input" type="radio" name="localization" id="localizationCustom" value="name" onchange="customLocalization(localizationCustomLanguageControl.value); localizationCustomLanguageControl.disabled = false">
-                <label class="form-check-label" for="localizationCustom">Custom: </label>
-              </div>
-              <div class="form-check form-check-inline" style="padding-left: 0; width: 6rem">
-                <input type="text" class="form-control" name="localization-language" onchange="customLocalization(this.value)" id="localizationCustomLanguage" />
-              </div>
-            </div>
-            <small class="form-text">
-              Control whether localization is enabled and what languages are used. When specifying custom languages, use one or more language codes separated by a comma in order of preference as specified in <a href="https://en.wikipedia.org/wiki/ISO_639-1" target="_blank">ISO_639-1</a>, for example <code>de, jp, en</code> for German, Japanese and English.
-            </small>
-          </div>
-          <div class="mb-4">
-            <label class="form-label">OpenStreetMap diagnostics</label>
-            <div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="diagnostics" id="diagnosticsDisabled" value="disabled" checked onchange="onDiagnosticsChange(false)">
-                <label class="form-check-label" for="diagnosticsDisabled">Disabled</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="diagnostics" id="diagnosticsEnabled" value="enabled" checked onchange="onDiagnosticsChange(true)">
-                <label class="form-check-label" for="diagnosticsEnabled">Enabled</label>
-              </div>
-            </div>
-            <small class="form-text">
-              OpenStreetMap diagnostics show features on the map that have incorrect or missing data in OpenStreetMap or OpenRailwayMap. Enable diagnostics and click the feature to show more information about the diagnostic, and how to resolve it.
-            </small>
-          </div>
+          </section>
         </form>
       </div>
-      <div class="modal-body" id="configure-standard-body">
-        <form>
-          <div class="mb-4">
-            <label class="form-label">Station labels</label>
-            <div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="station-label" id="stationLabelReference" value="label" checked onchange="onStationLabelChange('label');">
-                <label class="form-check-label" for="stationLabelReference">Reference</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="station-label" id="stationLabelName" value="name" onchange="onStationLabelChange('name');">
-                <label class="form-check-label" for="stationLabelName">Name</label>
-              </div>
-            </div>
-            <small class="form-text">
-              Control how stations are labeled on the map for zooms 5 to 10. From zoom 10 onwards, the names are always shown.
-            </small>
-          </div>
-        </form>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn-outline-danger btn-sm" onclick="resetConfiguration()">Reset to defaults</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="hideConfiguration()">Done</button>
       </div>
     </div>
   </div>
 </div>
-<div id="about-backdrop" class="modal backdrop" tabindex="-1" role="dialog">
+
+<div id="about-backdrop" class="modal backdrop" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-    <div class="modal-content">
+    <div class="modal-content orm-modal-content">
       <div class="modal-header">
-        <h4 class="modal-title">About</h4>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="hideAbout()"></button>
+        <h2 id="about-modal-title" class="modal-title h4 mb-0">About OpenRailwayMap</h2>
+        <button type="button" class="btn-close" aria-label="Close about dialog" onclick="hideAbout()"></button>
       </div>
       <div class="modal-body" id="about-content">
         <p class="about-banner-container">
-          <img src="image/banner.png" alt="OpenRailwayMap banner" width="1280" height="640" class="banner" loading="lazy">
+          <img src="image/banner.png" alt="OpenRailwayMap banner" width="1280" height="640" class="banner rounded" loading="lazy">
         </p>
         <p>
-          Welcome to the OpenRailwayMap!
+          Welcome to OpenRailwayMap!
         </p>
         <p>
-          This project shows railway infrastructure, speed limits, train protection, electrification and railway gauges of present and historical railway data using <a href="https://www.openstreetmap.org/about" target="_blank">OpenStreetMap</a> and <a href="https://www.openhistoricalmap.org/about" target="_blank">OpenHistoricalMap</a> data for all around the world.
+          This project shows railway infrastructure, speed limits, train protection, electrification, and railway gauges of present and historical railway data using <a href="https://www.openstreetmap.org/about" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> and <a href="https://www.openhistoricalmap.org/about" target="_blank" rel="noopener noreferrer">OpenHistoricalMap</a> data around the world.
         </p>
         <p>
-          Suggestions, improvements and discussions are welcome! You can find the project homepage of the OpenRailwayMap <a href="https://github.com/hiddewie/OpenRailwayMap-vector" target="_blank">on Github</a>. Start a discussion on the <a href="https://github.com/hiddewie/OpenRailwayMap-vector/discussions" target="_blank">Discussions page on Github</a>, or create an issue in the <a href="https://github.com/hiddewie/OpenRailwayMap-vector/issues" target="_blank">Issue tracker on Github</a>. It is possible to contribute improvements directly by creating <a href="https://github.com/hiddewie/OpenRailwayMap-vector/pulls" target="_blank">a Pull Request on Github</a>. Be sure to read <a href="https://github.com/hiddewie/OpenRailwayMap-vector/blob/master/CONTRIBUTING.md" target="_blank">the contributing instructions</a>. Alternatively, it is possible to contact the author directly <a href="mailto:openrailwaymap@hiddewieringa.nl">using email</a>.
+          Suggestions, improvements, and discussions are welcome! Visit the project homepage <a href="https://github.com/hiddewie/OpenRailwayMap-vector" target="_blank" rel="noopener noreferrer">on GitHub</a>, start a conversation on <a href="https://github.com/hiddewie/OpenRailwayMap-vector/discussions" target="_blank" rel="noopener noreferrer">Discussions</a>, report an issue in the <a href="https://github.com/hiddewie/OpenRailwayMap-vector/issues" target="_blank" rel="noopener noreferrer">Issue tracker</a>, or open a <a href="https://github.com/hiddewie/OpenRailwayMap-vector/pulls" target="_blank" rel="noopener noreferrer">Pull Request</a> after reading the <a href="https://github.com/hiddewie/OpenRailwayMap-vector/blob/master/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">contributing instructions</a>. You can also contact the author directly <a href="mailto:openrailwaymap@hiddewieringa.nl">by email</a>.
         </p>
         <p>
-          Documentation about the OpenStreetMap data can be found on the <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap" target="_blank">OpenRailwayMap wiki pages</a>.
+          Documentation about OpenStreetMap railway tagging is available on the <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap" target="_blank" rel="noopener noreferrer">OpenRailwayMap wiki</a>, and API documentation is available at <a href="/api.html" target="_blank" rel="noopener noreferrer">/api.html</a>.
         </p>
-        <p>
-          Usage of the OpenRailwayMap services is subject to the <a href="https://github.com/hiddewie/OpenRailwayMap-vector/blob/master/USAGE.md" target="_blank">OpenRailwayMap usage policy</a>.
+        <p class="mb-0">
+          Usage of OpenRailwayMap services is subject to the <a href="https://github.com/hiddewie/OpenRailwayMap-vector/blob/master/USAGE.md" target="_blank" rel="noopener noreferrer">OpenRailwayMap usage policy</a>.
         </p>
       </div>
     </div>
   </div>
 </div>
-<div id="news-backdrop" class="modal backdrop" tabindex="-1" role="dialog">
+
+<div id="news-backdrop" class="modal backdrop" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="news-modal-title" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-    <div class="modal-content">
+    <div class="modal-content orm-modal-content">
       <div class="modal-header">
-        <h4 class="modal-title">News</h4>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="hideNews()"></button>
+        <h2 id="news-modal-title" class="modal-title h4 mb-0">News &amp; Updates</h2>
+        <button type="button" class="btn-close" aria-label="Close news dialog" onclick="hideNews()"></button>
       </div>
       <div class="modal-body" id="news-content"></div>
     </div>
   </div>
 </div>
-<div id="map-container">
-  <div id="background-map"></div>
+
+<div id="ui-toast" class="orm-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<main id="map-container" aria-label="Interactive railway map">
+  <div id="background-map" aria-hidden="true"></div>
   <div id="map"></div>
-</div>
+  <div id="orm-sheet-backdrop" class="orm-sheet-backdrop" aria-hidden="true"></div>
+  <div id="orm-overlay-root" class="orm-overlay-root"></div>
+</main>
 </body>
 
 </html>
