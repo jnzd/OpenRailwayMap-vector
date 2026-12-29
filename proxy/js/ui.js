@@ -1843,6 +1843,9 @@ let selectedTheme = resolveTheme(configuration.theme ?? defaultConfiguration.the
 
 let {style: selectedStyle, date: selectedDate} = determineParametersFromHash(window.location.hash)
 
+const initialHashView = determineZoomCenterFromHash(window.location.hash);
+const initialZoom = initialHashView.zoom ?? (configuration.view || defaultConfiguration.view)?.zoom ?? 0;
+
 const backgroundMap = new maplibregl.Map({
   container: 'background-map',
   style: buildBackgroundMapStyle(),
@@ -1853,7 +1856,7 @@ const backgroundMap = new maplibregl.Map({
   maxTileCacheZoomLevels: 8,
   ...(configuration.view || defaultConfiguration.view),
   // Ensure the background map loads using the hash, but does not update it whenever the map is updated.
-  ...determineZoomCenterFromHash(window.location.hash),
+  ...initialHashView,
 });
 
 updateBackgroundMapContainer();
@@ -1868,7 +1871,6 @@ const map = new maplibregl.Map({
   canvasContextAttributes: { antialias: true },
   fadeDuration: 75,
   maxTileCacheZoomLevels: 8,
-  cancelPendingTileRequestsWhileZooming: true,
   style: `${location.origin}/style.json`,
   validateStyle: false,
   transformStyle: (previous, next) => {
@@ -1890,6 +1892,7 @@ const map = new maplibregl.Map({
     showConstructionInfrastructure: ['construction', 'construction-proposed'].includes(configuration.futureInfrastructure ?? defaultConfiguration.futureInfrastructure),
     showProposedInfrastructure: (configuration.futureInfrastructure ?? defaultConfiguration.futureInfrastructure) === 'construction-proposed',
     hillshade: configuration.backgroundHillShade ?? defaultConfiguration.backgroundHillShade,
+    showLowZoomTracks: initialZoom < 7,
     diagnostics: configuration.diagnostics ?? defaultConfiguration.diagnostics,
     ...selectedStyle,
   },
@@ -3786,11 +3789,12 @@ class LegendControl {
       return;
     }
 
-    // Do not include bearing and pitch in legend map state
+    // Do not include bearing, pitch, or transient track handoff state in legend map state
     const mapGlobalState = {
       ...this.map.getGlobalState(),
       bearing: 0.0,
       pitched: false,
+      showLowZoomTracks: zoom < 7,
     };
 
     const legendConfiguration = configuration.legendConfiguration ?? defaultConfiguration.legendConfiguration;
@@ -3970,7 +3974,9 @@ class LegendControl {
       layer =>
         ((layer.minzoom ?? globalMinZoom) <= z) && (z < (layer.maxzoom ?? (globalMaxZoom + 1)));
 
-    const sourceLayers = style.layers.filter(layer => layer.type !== 'hillshade');
+    const sourceLayers = style.layers.filter(layer =>
+      layer.type !== 'hillshade' && !(zoom >= 7 && typeof layer.source === 'string' && layer.source.endsWith('_railway_line_low'))
+    );
 
     const styleZoomLayers = sourceLayers
       .filter(layer => visibleLayers.has(layer.id))
@@ -4914,6 +4920,32 @@ map.on('moveend', () => updateConfiguration('view', {center: map.getCenter(), zo
 map.on('rotate', () => onMapRotate(map.getBearing()));
 map.on('pitch', () => onMapPitch(map.getPitch()));
 map.setMissingStyleImageResolver(async ids => await generateImage([map, legendControl.legendMap], ids));
+
+// Keep low-zoom track underlay visible across the z=7 source boundary until high-zoom tiles finish loading
+let lowZoomTracksVisible = initialZoom < 7;
+function syncLowZoomTrackHandoff(allowHide = false) {
+  if (!map.isStyleLoaded()) {
+    return;
+  }
+  const z = map.getZoom();
+  let wantLow = lowZoomTracksVisible;
+  if (z < 7) {
+    wantLow = true;
+  } else if (allowHide && lowZoomTracksVisible && map.getSource('high') && map.isSourceLoaded('high')) {
+    wantLow = false;
+  }
+  if (wantLow !== lowZoomTracksVisible) {
+    lowZoomTracksVisible = wantLow;
+    updateGlobalMapState({ showLowZoomTracks: wantLow });
+  }
+}
+map.on('zoom', () => syncLowZoomTrackHandoff(false));
+map.on('sourcedata', event => {
+  if (event.sourceId === 'high' && event.tile && event.isSourceLoaded) {
+    syncLowZoomTrackHandoff(true);
+  }
+});
+map.on('idle', () => syncLowZoomTrackHandoff(true));
 
 // Support Safari / iPadOS external trackpad pinch-to-zoom (WebKit emits gesture* events
 // that MapLibre does not listen to, causing Safari to zoom the webpage instead of the map).

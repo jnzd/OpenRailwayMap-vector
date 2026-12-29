@@ -38,18 +38,20 @@ postgres:
       schema: public
       function: railway_line_high
       minzoom: 7
+      maxzoom: 16
 
     railway_text_km:
       schema: public
       function: railway_text_km
       minzoom: 10
+      maxzoom: 16
 
     # --- Standard --- #
 
     standard_railway_line_low:
       schema: public
       function: standard_railway_line_low
-      maxzoom: 7
+      maxzoom: 6
 
     standard_railway_text_stations_low:
       schema: public
@@ -138,14 +140,14 @@ postgres:
     speed_railway_line_low:
       schema: public
       function: speed_railway_line_low
-      maxzoom: 7
+      maxzoom: 6
 
     # --- Signals --- #
 
     signals_railway_line_low:
       schema: public
       function: signals_railway_line_low
-      maxzoom: 7
+      maxzoom: 6
 
     signals_signal_boxes:
       schema: public
@@ -163,7 +165,7 @@ postgres:
     electrification_railway_line_low:
       schema: public
       function: electrification_railway_line_low
-      maxzoom: 7
+      maxzoom: 6
 
     electrification_substation:
       schema: public
@@ -180,18 +182,18 @@ postgres:
     track_railway_line_low:
       schema: public
       function: track_railway_line_low
-      maxzoom: 7
+      maxzoom: 6
 
     # --- Operator --- #
 
     operator_railway_line_low:
       schema: public
       function: operator_railway_line_low
-      maxzoom: 7
+      maxzoom: 6
 
     # --- Route --- #
 
     route_railway_line_low:
       schema: public
       function: route_railway_line_low
-      maxzoom: 7
+      maxzoom: 6
