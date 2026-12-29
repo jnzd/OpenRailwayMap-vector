@@ -1,0 +1,231 @@
+services:
+  assets:
+    image: ${ORM_IMAGE_PREFIX:-openrailwaymap-vector}-assets
+    build:
+      dockerfile: proxy.Dockerfile
+      target: build-taginfo
+    restart: unless-stopped
+    volumes:
+      - ${ORM_WORKTREE_DIR}/features:/build/features:ro
+      - ${ORM_WORKTREE_DIR}/proxy:/build/proxy:ro
+      - ${ORM_WORKTREE_DIR}/api:/build/api:ro
+      - dev-proxy-generated:/generated/proxy
+      - dev-api-static:/generated/api
+    configs:
+      - source: dev_assets_watcher
+        target: /watch.mjs
+    command:
+      - node
+      - /watch.mjs
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - test -s /generated/proxy/style.json && test -s /generated/proxy/legend.json && test -s /generated/proxy/taginfo.json && test -s /generated/api/features.json
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  martin:
+    image: ${ORM_IMAGE_PREFIX:-openrailwaymap-vector}-martin
+    restart: unless-stopped
+    depends_on: !override {}
+    networks:
+      - default
+      - shared_db
+    volumes:
+      - ${ORM_WORKTREE_DIR}/martin:/config:ro
+      - ${ORM_WORKTREE_DIR}/symbols:/symbols:ro
+    environment:
+      DATABASE_URL: postgresql://postgres@${ORM_SHARED_DB_HOST:-openrailwaymap-vector-db-1}:5432/gis
+      POSTGRES_RELOAD_INTERVAL: 0s
+
+  api:
+    image: ${ORM_IMAGE_PREFIX:-openrailwaymap-vector}-api
+    restart: unless-stopped
+    depends_on: !override
+      assets:
+        condition: service_healthy
+    networks:
+      - default
+      - shared_db
+    ports: !override []
+    environment:
+      POSTGRES_HOST: ${ORM_SHARED_DB_HOST:-openrailwaymap-vector-db-1}
+      PYTHONDONTWRITEBYTECODE: '1'
+    volumes:
+      - ${ORM_WORKTREE_DIR}/api:/src:ro
+      - dev-api-static:/app/static:ro
+    command:
+      - uvicorn
+      - api:app
+      - --app-dir
+      - /src
+      - --host
+      - 0.0.0.0
+      - --port
+      - '5000'
+      - --reload
+      - --reload-dir
+      - /src
+
+  proxy:
+    image: ${ORM_IMAGE_PREFIX:-openrailwaymap-vector}-proxy
+    restart: unless-stopped
+    depends_on: !override
+      martin:
+        condition: service_started
+      api:
+        condition: service_started
+      assets:
+        condition: service_healthy
+    networks:
+      - default
+    ports: !override
+      - '127.0.0.1:${ORM_LOCAL_PORT}:8000'
+    labels:
+      orm.preview: 'true'
+      orm.preview.worktree: '${ORM_WORKTREE_DIR}'
+      orm.preview.local_port: '${ORM_LOCAL_PORT}'
+      orm.preview.ts_port: '${ORM_TS_PORT}'
+      orm.preview.url: '${ORM_PUBLIC_PROTOCOL}://${ORM_PUBLIC_HOST}'
+    volumes:
+      - ${ORM_WORKTREE_DIR}/proxy:/etc/nginx/host-proxy:ro
+      - dev-proxy-generated:/generated:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        for item in index.html news.html manifest.json api js css image font; do
+          rm -rf "/etc/nginx/public/$$item"
+          ln -s "/etc/nginx/host-proxy/$$item" "/etc/nginx/public/$$item"
+        done
+        for item in style.json legend.json taginfo.json; do
+          rm -f "/etc/nginx/public/$$item"
+          ln -s "/generated/$$item" "/etc/nginx/public/$$item"
+        done
+        rm -f /etc/nginx/templates/proxy.conf.template
+        ln -s /etc/nginx/host-proxy/proxy.conf.template /etc/nginx/templates/proxy.conf.template
+        rm -rf /etc/nginx/internal/error
+        ln -s /etc/nginx/host-proxy/error /etc/nginx/internal/error
+        exec /with-news-hash.sh nginx -g "daemon off;"
+    environment:
+      PUBLIC_PROTOCOL: '${ORM_PUBLIC_PROTOCOL}'
+      PUBLIC_HOST: '${ORM_PUBLIC_HOST}'
+      VALID_REFERERS: '${ORM_VALID_REFERERS}'
+
+networks:
+  default:
+  shared_db:
+    external: true
+    name: ${ORM_SHARED_DB_NETWORK:-openrailwaymap-vector_default}
+
+volumes:
+  dev-proxy-generated:
+  dev-api-static:
+
+configs:
+  dev_assets_watcher:
+    content: |
+      import fs from 'node:fs';
+      import { spawnSync } from 'node:child_process';
+
+      const TARGETS = {
+        style: {
+          script: '/build/proxy/js/styles.mjs',
+          out: '/generated/proxy/style.json',
+        },
+        legend: {
+          script: '/build/proxy/js/legend.mjs',
+          out: '/generated/proxy/legend.json',
+        },
+        taginfo: {
+          script: '/build/proxy/js/taginfo.mjs',
+          out: '/generated/proxy/taginfo.json',
+        },
+        features: {
+          script: '/build/api/features.mjs',
+          out: '/generated/api/features.json',
+        },
+      };
+
+      fs.mkdirSync('/generated/proxy', { recursive: true });
+      fs.mkdirSync('/generated/api', { recursive: true });
+
+      function buildTarget(name) {
+        const { script, out } = TARGETS[name];
+        const tmp = `$${out}.tmp.$${process.pid}`;
+        const start = Date.now();
+        let fd;
+        try {
+          fd = fs.openSync(tmp, 'w');
+          const res = spawnSync(process.execPath, [script], {
+            cwd: '/build',
+            stdio: ['ignore', fd, 'pipe'],
+          });
+          fs.closeSync(fd);
+          fd = undefined;
+
+          if (res.error) throw res.error;
+          if (res.status !== 0) {
+            const stderr = res.stderr?.toString('utf8').trim() || `exit code $${res.status}`;
+            throw new Error(stderr);
+          }
+          const stat = fs.statSync(tmp);
+          if (stat.size === 0) {
+            throw new Error('empty output');
+          }
+          fs.renameSync(tmp, out);
+          console.log(`[assets] rebuilt $${name} ($${(stat.size / 1024).toFixed(1)} KB) in $${Date.now() - start}ms`);
+        } catch (err) {
+          if (fd !== undefined) {
+            try { fs.closeSync(fd); } catch {}
+          }
+          try { fs.unlinkSync(tmp); } catch {}
+          console.error(`[assets] failed to rebuild $${name}: $${err.message}`);
+        }
+      }
+
+      for (const name of Object.keys(TARGETS)) {
+        buildTarget(name);
+      }
+
+      const pending = new Set();
+      let timer = null;
+
+      function schedule(names) {
+        for (const name of names) pending.add(name);
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          const toBuild = [...pending];
+          pending.clear();
+          for (const name of toBuild) buildTarget(name);
+        }, 150);
+      }
+
+      fs.watch('/build/features', { recursive: true }, (_event, filename) => {
+        const f = filename ? filename.toString().replace(/\\/g, '/') : '';
+        if (!f || f.endsWith('.yaml') || f.endsWith('.yml')) {
+          schedule(['style', 'legend', 'taginfo', 'features']);
+        }
+      });
+
+      fs.watch('/build/proxy/js', (_event, filename) => {
+        const f = filename ? filename.toString() : '';
+        if (f === 'styles.mjs') schedule(['style']);
+        else if (f === 'legend.mjs') schedule(['legend']);
+        else if (f === 'taginfo.mjs') schedule(['taginfo']);
+      });
+
+      fs.watch('/build/proxy', (_event, filename) => {
+        const f = filename ? filename.toString() : '';
+        if (f === 'taginfo.template.json') schedule(['taginfo']);
+      });
+
+      fs.watch('/build/api', (_event, filename) => {
+        const f = filename ? filename.toString() : '';
+        if (f === 'features.mjs') schedule(['features']);
+      });
+
+      console.log('[assets] watching features/, proxy/, and api/ for changes...');
