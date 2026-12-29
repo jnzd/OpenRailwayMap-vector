@@ -1865,6 +1865,7 @@ const map = new maplibregl.Map({
   maxZoom: globalMaxZoom,
   attributionControl: false,
   renderWorldCopies: false,
+  canvasContextAttributes: { antialias: true },
   fadeDuration: 75,
   maxTileCacheZoomLevels: 8,
   cancelPendingTileRequestsWhileZooming: true,
@@ -3651,6 +3652,7 @@ class LegendControl {
       center: [0, 0],
       attributionControl: false,
       interactive: false,
+      canvasContextAttributes: { antialias: true },
       // See https://github.com/maplibre/maplibre-gl-js/issues/3503
       maxCanvasSize: [Infinity, Infinity],
     });
@@ -4912,6 +4914,73 @@ map.on('moveend', () => updateConfiguration('view', {center: map.getCenter(), zo
 map.on('rotate', () => onMapRotate(map.getBearing()));
 map.on('pitch', () => onMapPitch(map.getPitch()));
 map.setMissingStyleImageResolver(async ids => await generateImage([map, legendControl.legendMap], ids));
+
+// Support Safari / iPadOS external trackpad pinch-to-zoom (WebKit emits gesture* events
+// that MapLibre does not listen to, causing Safari to zoom the webpage instead of the map).
+(() => {
+  const mapEl = map.getContainer();
+  let activeTouchCount = 0;
+  let lastCtrlWheelTime = 0;
+  let gestureStartZoom = null;
+  let gestureAnchor = null;
+
+  mapEl.addEventListener('touchstart', event => {
+    activeTouchCount = event.touches.length;
+  }, { passive: true });
+
+  mapEl.addEventListener('touchend', event => {
+    activeTouchCount = event.touches.length;
+  }, { passive: true });
+
+  mapEl.addEventListener('touchcancel', () => {
+    activeTouchCount = 0;
+  }, { passive: true });
+
+  mapEl.addEventListener('wheel', event => {
+    if (event.ctrlKey) {
+      lastCtrlWheelTime = Date.now();
+    }
+  }, { passive: true, capture: true });
+
+  mapEl.addEventListener('gesturestart', event => {
+    event.preventDefault();
+    if (activeTouchCount > 0 || (Date.now() - lastCtrlWheelTime) < 80) {
+      gestureStartZoom = null;
+      return;
+    }
+    gestureStartZoom = map.getZoom();
+    const rect = mapEl.getBoundingClientRect();
+    const point = typeof event.clientX === 'number' && typeof event.clientY === 'number'
+      ? [event.clientX - rect.left, event.clientY - rect.top]
+      : [rect.width / 2, rect.height / 2];
+    gestureAnchor = map.unproject(point);
+  }, { passive: false });
+
+  mapEl.addEventListener('gesturechange', event => {
+    event.preventDefault();
+    if (
+      gestureStartZoom === null ||
+      activeTouchCount > 0 ||
+      (Date.now() - lastCtrlWheelTime) < 80 ||
+      !event.scale ||
+      event.scale <= 0
+    ) {
+      return;
+    }
+    const nextZoom = clamp(gestureStartZoom + Math.log2(event.scale), globalMinZoom, globalMaxZoom);
+    map.easeTo({
+      zoom: nextZoom,
+      around: gestureAnchor,
+      duration: 0,
+    });
+  }, { passive: false });
+
+  mapEl.addEventListener('gestureend', event => {
+    event.preventDefault();
+    gestureStartZoom = null;
+    gestureAnchor = null;
+  }, { passive: false });
+})();
 
 function updateGlobalMapState(changes) {
   if (map.isStyleLoaded()) {

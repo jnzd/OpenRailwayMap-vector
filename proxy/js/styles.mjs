@@ -202,8 +202,28 @@ const trainProtectionColor = field => ['case',
   ],
 ];
 
-const railway_casing_add = 1;
-const bridge_casing_add = 3;
+const railway_casing_add = 0.85;
+const bridge_casing_add = 1.25;
+
+// Recursively add stroke padding to constant, interpolate, and match line-width expressions
+const addLineWidth = (expr, extra) => {
+  if (typeof expr === 'number') {
+    return Number((expr + extra).toFixed(3));
+  }
+  if (Array.isArray(expr)) {
+    if (expr[0] === 'interpolate') {
+      return expr.map((item, idx) => (idx >= 4 && idx % 2 === 0) ? addLineWidth(item, extra) : item);
+    }
+    if (expr[0] === 'match') {
+      return expr.map((item, idx) => {
+        if (idx < 2) return item;
+        if (idx === expr.length - 1 || idx % 2 === 1) return addLineWidth(item, extra);
+        return item;
+      });
+    }
+  }
+  return ['+', expr, extra];
+};
 
 // TODO move to variable
 const abandoned_dasharray = [2.5, 2.5];
@@ -813,8 +833,7 @@ const railwayLine = (text, layers) => [
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
+        'line-width': addLineWidth(width, 2 * railway_casing_add),
         'line-dasharray': dash ?? undefined,
       },
     })),
@@ -965,13 +984,12 @@ const railwayLine = (text, layers) => [
           'visible',
         ],
         'line-join': 'round',
-        'line-cap': 'butt',
+        'line-cap': dash ? 'butt' : 'round',
         'line-sort-key': sort,
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
+        'line-width': addLineWidth(width, 2 * railway_casing_add),
         'line-dasharray': dash ?? undefined,
       },
     })),
@@ -1055,8 +1073,7 @@ const railwayLine = (text, layers) => [
         },
         paint: {
           'line-color': colors.styles.standard.casing.bridge,
-          'line-width': width,
-          'line-gap-width': bridge_casing_add,
+          'line-width': addLineWidth(width, 2 * (railway_casing_add + bridge_casing_add)),
         }
       },
       {
@@ -1090,8 +1107,7 @@ const railwayLine = (text, layers) => [
         },
         paint: {
           'line-color': colors.casing,
-          'line-width': width,
-          'line-gap-width': railway_casing_add,
+          'line-width': addLineWidth(width, 2 * railway_casing_add),
         }
       },
     ]),
@@ -1299,8 +1315,7 @@ const historicalRailwayLine = (text, layers) => [
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
+        'line-width': addLineWidth(width, 2 * railway_casing_add),
         'line-dasharray': abandoned_dasharray,
       },
     },
@@ -1331,8 +1346,7 @@ const historicalRailwayLine = (text, layers) => [
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
+        'line-width': addLineWidth(width, 2 * railway_casing_add),
         'line-dasharray': dash ?? undefined,
       },
     }
@@ -1466,8 +1480,7 @@ const historicalRailwayLine = (text, layers) => [
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
+        'line-width': addLineWidth(width, 2 * railway_casing_add),
         'line-dasharray': abandoned_dasharray,
       },
     },
@@ -1494,13 +1507,12 @@ const historicalRailwayLine = (text, layers) => [
           'none',
         ],
         'line-join': 'round',
-        'line-cap': 'butt',
+        'line-cap': dash ? 'butt' : 'round',
         'line-sort-key': sort,
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
+        'line-width': addLineWidth(width, 2 * railway_casing_add),
         'line-dasharray': dash ?? undefined,
       },
     }
