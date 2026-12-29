@@ -1462,7 +1462,11 @@ body {
 
 .maplibregl-ctrl-attrib.maplibregl-compact-show {
   border-radius: var(--orm-radius);
-  padding: 4px 32px 4px 10px;
+  padding: 6px 34px 6px 12px;
+  background: var(--orm-surface-solid);
+  max-width: min(340px, calc(100vw - 20px));
+  line-height: 1.45;
+  text-align: left;
 }
 
 .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
@@ -1708,10 +1712,6 @@ body {
 
 .maplibregl-ctrl-group.maplibregl-ctrl-date button .maplibregl-ctrl-icon.active {
   background-color: var(--orm-accent);
-}
-
-.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
-  margin-left: 100px;
 }
 
 /* Style Preset Pill + Unified Layers Composer */

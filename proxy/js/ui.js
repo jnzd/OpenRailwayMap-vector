@@ -4252,15 +4252,15 @@ if (attributionControl._container) {
     userToggledAttribution = true;
   }, true);
 }
-function collapseMobileAttributionIfUntouched() {
-  if (isMobileViewport() && !userToggledAttribution && attributionControl._container) {
+function collapseAttributionIfUntouched() {
+  if (!userToggledAttribution && attributionControl._container) {
     attributionControl._container.classList.remove('maplibregl-compact-show');
     attributionControl._container.removeAttribute('open');
   }
 }
-collapseMobileAttributionIfUntouched();
-map.once('load', collapseMobileAttributionIfUntouched);
-map.once('styledata', () => setTimeout(collapseMobileAttributionIfUntouched, 0));
+collapseAttributionIfUntouched();
+map.once('load', collapseAttributionIfUntouched);
+map.once('styledata', () => setTimeout(collapseAttributionIfUntouched, 0));
 map.addControl(new maplibregl.ScaleControl({
   maxWidth: 150,
   unit: 'metric',
@@ -4950,7 +4950,7 @@ fetch(`${origin}/api/replication_timestamp`)
 
       // Forcefully update the control, even if the map does not fire events.
       attributionControl._updateAttributions();
-      collapseMobileAttributionIfUntouched();
+      collapseAttributionIfUntouched();
     }
   })
   .catch(error => console.error('Error while fetching tile metadata', error));
