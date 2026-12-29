@@ -1595,6 +1595,7 @@ body {
 .maplibregl-ctrl-group button.maplibregl-ctrl-share .maplibregl-ctrl-icon,
 .maplibregl-ctrl-group button.maplibregl-ctrl-configuration .maplibregl-ctrl-icon,
 .maplibregl-ctrl-group.maplibregl-ctrl-date button .maplibregl-ctrl-icon,
+.maplibregl-ctrl-group.maplibregl-ctrl-date-trigger button .maplibregl-ctrl-icon,
 .maplibregl-ctrl-group button.maplibregl-ctrl-style-toggle .maplibregl-ctrl-icon {
   background-image: none;
   background-color: var(--bs-body-color);
@@ -1697,10 +1698,11 @@ body {
   height: 1.25rem;
 }
 
-.maplibregl-ctrl-group.maplibregl-ctrl-date button .maplibregl-ctrl-icon {
+.maplibregl-ctrl-group.maplibregl-ctrl-date button .maplibregl-ctrl-icon,
+.maplibregl-ctrl-group.maplibregl-ctrl-date-trigger button .maplibregl-ctrl-icon {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M76 42H24c-1.1 0-2 .9-2 2v30c0 3.3 2.7 6 6 6h44c3.3 0 6-2.7 6-6V44c0-1.1-.9-2-2-2zM40 70c0 1.1-.9 2-2 2h-4c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v4zm14 0c0 1.1-.9 2-2 2h-4c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v4zm0-14c0 1.1-.9 2-2 2h-4c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v4zm14 0c0 1.1-.9 2-2 2h-4c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v4zm4-30h-5v-2c0-2.2-1.8-4-4-4s-4 1.8-4 4v2H41v-2c0-2.2-1.8-4-4-4s-4 1.8-4 4v2h-5c-3.3 0-6 2.7-6 6v2c0 1.1.9 2 2 2h52c1.1 0 2-.9 2-2v-2c0-3.3-2.7-6-6-6z'/%3E%3C/svg%3E");
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 1.25rem;
+  height: 1.25rem;
   background-color: var(--bs-body-color);
 }
 
@@ -1710,7 +1712,8 @@ body {
   height: 1.25rem;
 }
 
-.maplibregl-ctrl-group.maplibregl-ctrl-date button .maplibregl-ctrl-icon.active {
+.maplibregl-ctrl-group.maplibregl-ctrl-date button .maplibregl-ctrl-icon.active,
+.maplibregl-ctrl-group.maplibregl-ctrl-date-trigger button .maplibregl-ctrl-icon.active {
   background-color: var(--orm-accent);
 }
 
@@ -2159,23 +2162,75 @@ body {
   border-radius: 1.5px;
 }
 
-/* Floating Bottom-Center Historical Date Timeline */
+/* Bottom-Left Control Row (Legend + unobtrusive Historical Timeline trigger) */
+#map-container .maplibregl-ctrl-bottom-left {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+#map-container .maplibregl-ctrl-bottom-left .maplibregl-ctrl {
+  float: none;
+  clear: none;
+  margin: 0 0 10px 0;
+}
+
+#map-container .maplibregl-ctrl-bottom-left .maplibregl-ctrl:first-child {
+  margin-left: 10px;
+}
+
+.maplibregl-ctrl-group.maplibregl-ctrl-date-trigger.active {
+  box-shadow: 0 2px 12px rgba(var(--orm-accent-rgb), 0.25), 0 0 0 1.5px var(--orm-accent);
+}
+
+.maplibregl-ctrl-group.maplibregl-ctrl-date-trigger .date-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--orm-ctrl-size);
+  min-width: var(--orm-ctrl-size);
+  width: auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--orm-radius);
+  background: transparent;
+  color: var(--bs-body-color);
+  cursor: pointer;
+}
+
+.maplibregl-ctrl-group.maplibregl-ctrl-date-trigger .date-toggle-btn.expanded {
+  background-color: var(--orm-surface-active);
+}
+
+.maplibregl-ctrl-group.maplibregl-ctrl-date-trigger .date-trigger-badge {
+  font-family: var(--bs-font-monospace);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--orm-accent);
+  white-space: nowrap;
+}
+
+/* On-Demand Historical Timeline Panel (mounted in #orm-overlay-root) */
 .orm-timeline-dock {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: 14px;
   transform: translateX(-50%);
-  z-index: 12;
-  pointer-events: none;
-  max-width: calc(100vw - 20px);
+  z-index: 40;
+  display: none;
+  max-width: calc(100vw - 24px);
+}
+
+.orm-timeline-dock.open {
+  display: block;
 }
 
 .orm-timeline-dock .maplibregl-ctrl-group.maplibregl-ctrl-date {
-  pointer-events: auto;
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 4px 8px 4px 6px;
+  padding: 5px 8px 5px 10px;
   margin: 0;
   background: var(--orm-surface);
   color: var(--bs-body-color);
@@ -2184,12 +2239,7 @@ body {
   box-shadow: var(--orm-shadow-lg);
 }
 
-.orm-timeline-dock .maplibregl-ctrl-group.maplibregl-ctrl-date.show {
-  display: inline-flex;
-}
-
-.maplibregl-ctrl-group.maplibregl-ctrl-date .date-mobile-header,
-.maplibregl-ctrl-group.maplibregl-ctrl-date .date-mobile-pill-label {
+.maplibregl-ctrl-group.maplibregl-ctrl-date .date-mobile-header {
   display: none;
 }
 
@@ -2198,7 +2248,6 @@ body {
   display: contents;
 }
 
-.maplibregl-ctrl-group.maplibregl-ctrl-date .date-toggle-btn { order: 0; }
 .maplibregl-ctrl-group.maplibregl-ctrl-date .date-play-btn { order: 1; }
 .maplibregl-ctrl-group.maplibregl-ctrl-date .all-dates-wrapper { order: 2; }
 .maplibregl-ctrl-group.maplibregl-ctrl-date .date-prev-btn { order: 3; }
@@ -2206,8 +2255,8 @@ body {
 .maplibregl-ctrl-group.maplibregl-ctrl-date .date-next-btn { order: 5; }
 .maplibregl-ctrl-group.maplibregl-ctrl-date .date-display { order: 6; }
 .maplibregl-ctrl-group.maplibregl-ctrl-date .date-decades { order: 7; }
+.maplibregl-ctrl-group.maplibregl-ctrl-date .date-close-btn { order: 8; margin-left: 2px; }
 
-.maplibregl-ctrl-group.maplibregl-ctrl-date .date-toggle-btn,
 .maplibregl-ctrl-group.maplibregl-ctrl-date .date-play-btn {
   display: inline-flex;
   align-items: center;
@@ -2217,15 +2266,11 @@ body {
   min-width: 30px !important;
   min-height: 30px !important;
   padding: 0;
-  border: 0;
   border-radius: 999px !important;
   background: transparent;
   color: var(--bs-body-color);
   cursor: pointer;
   transition: background-color var(--orm-transition), color var(--orm-transition);
-}
-
-.maplibregl-ctrl-group.maplibregl-ctrl-date .date-play-btn {
   font-size: 0.78rem;
   border: 1px solid var(--orm-divider);
 }
@@ -2422,10 +2467,6 @@ body {
     bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  #map-container .maplibregl-ctrl-bottom-left .maplibregl-ctrl {
-    margin: 0 0 10px 10px;
-  }
-
   #map-container .maplibregl-ctrl-bottom-right {
     bottom: env(safe-area-inset-bottom, 0px);
     display: flex;
@@ -2492,48 +2533,8 @@ body {
     margin: 0.1rem auto 0.45rem;
   }
 
-  /* Mobile Timeline: Compact single pill collapsed, clean 3-row card when expanded */
+  /* Mobile Timeline Card (when opened via bottom-left calendar trigger) */
   .orm-timeline-dock {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 12;
-  }
-
-  .orm-timeline-dock:not(.mobile-expanded) .date-mobile-header,
-  .orm-timeline-dock:not(.mobile-expanded) .date-scrubber-row,
-  .orm-timeline-dock:not(.mobile-expanded) .date-footer-row {
-    display: none;
-  }
-
-  .orm-timeline-dock:not(.mobile-expanded) .maplibregl-ctrl-group.maplibregl-ctrl-date {
-    padding: 0;
-    border-radius: 999px;
-    height: var(--orm-ctrl-size);
-  }
-
-  .orm-timeline-dock:not(.mobile-expanded) .date-toggle-btn {
-    width: auto;
-    height: var(--orm-ctrl-size);
-    min-height: var(--orm-ctrl-size) !important;
-    padding: 0 12px 0 10px;
-    gap: 6px;
-    border-radius: 999px !important;
-  }
-
-  .orm-timeline-dock:not(.mobile-expanded) .date-mobile-pill-label {
-    display: inline-block;
-    font-size: 0.8rem;
-    font-weight: 700;
-    font-family: var(--bs-font-monospace);
-    white-space: nowrap;
-  }
-
-  .orm-timeline-dock:not(.mobile-expanded) .date-mobile-pill-label.active {
-    color: var(--orm-accent);
-  }
-
-  .orm-timeline-dock.mobile-expanded {
     left: 10px;
     right: 10px;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
@@ -2542,7 +2543,7 @@ body {
     z-index: 40;
   }
 
-  .orm-timeline-dock.mobile-expanded .maplibregl-ctrl-group.maplibregl-ctrl-date {
+  .orm-timeline-dock .maplibregl-ctrl-group.maplibregl-ctrl-date {
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -2550,21 +2551,25 @@ body {
     width: 100%;
     padding: 0.65rem 0.75rem 0.75rem;
     border-radius: 16px;
+    position: relative;
   }
 
-  .orm-timeline-dock.mobile-expanded .date-toggle-btn {
-    display: none;
-  }
-
-  .orm-timeline-dock.mobile-expanded .date-mobile-header {
+  .orm-timeline-dock .date-mobile-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding-bottom: 0.35rem;
+    padding-right: 30px;
     border-bottom: 1px solid var(--orm-divider);
   }
 
-  .orm-timeline-dock.mobile-expanded .date-mobile-title {
+  .orm-timeline-dock .date-close-btn {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.55rem;
+  }
+
+  .orm-timeline-dock .date-mobile-title {
     font-size: 0.74rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -2572,26 +2577,26 @@ body {
     color: var(--bs-secondary-color);
   }
 
-  .orm-timeline-dock.mobile-expanded .date-scrubber-row {
+  .orm-timeline-dock .date-scrubber-row {
     display: flex;
     align-items: center;
     gap: 0.4rem;
     width: 100%;
   }
 
-  .orm-timeline-dock.mobile-expanded .date-input {
+  .orm-timeline-dock .date-input {
     flex: 1;
     width: auto;
     min-width: 0;
   }
 
-  .orm-timeline-dock.mobile-expanded .date-step-btn {
+  .orm-timeline-dock .date-step-btn {
     min-width: 28px !important;
     min-height: 28px !important;
     height: 28px !important;
   }
 
-  .orm-timeline-dock.mobile-expanded .date-footer-row {
+  .orm-timeline-dock .date-footer-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2599,7 +2604,7 @@ body {
     flex-wrap: wrap;
   }
 
-  .orm-timeline-dock.mobile-expanded .date-decades {
+  .orm-timeline-dock .date-decades {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -2608,7 +2613,7 @@ body {
     flex-wrap: wrap;
   }
 
-  .orm-timeline-dock.mobile-expanded .date-decade-btn {
+  .orm-timeline-dock .date-decade-btn {
     height: 28px !important;
     padding: 0 8px !important;
   }
@@ -2631,10 +2636,10 @@ body {
   }
 }
 
-/* Adjust toast above bottom-center timeline on desktop */
+/* Toast sits cleanly near bottom on desktop */
 @media (min-width: 768px) {
   .orm-toast {
-    bottom: 4.25rem;
+    bottom: 1.5rem;
   }
 }
 

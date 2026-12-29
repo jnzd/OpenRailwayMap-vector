@@ -33,6 +33,7 @@ describe('home page', () => {
     cy.wait(3000)
     cy.screenshot()
 
+    cy.get('.date-toggle-btn').click()
     cy.get('.maplibregl-ctrl-date input[type=range]').invoke('val', 1947).trigger('input').trigger('change')
     cy.get('.date-display').should('have.value', '1947')
     cy.url().should('include', 'date=1947')
@@ -43,6 +44,7 @@ describe('home page', () => {
     cy.get('.maplibregl-ctrl-date input[type=range]').invoke('val', (new Date()).getFullYear()).trigger('input').trigger('change')
     cy.get('.date-display').should('have.value', 'present')
     cy.url().should('not.include', 'date=')
+    cy.get('.date-close-btn').click()
 
     selectPresetOption('Speed')
     cy.url().should('include', 'tracks=speed')
@@ -286,6 +288,7 @@ describe('home page', () => {
     cy.wait(3000)
     cy.screenshot()
 
+    cy.get('.date-toggle-btn').click()
     cy.get('.maplibregl-ctrl-date input[type=range]').invoke('val', 1947).trigger('input').trigger('change')
     cy.get('.date-display').should('have.value', '1947')
     cy.url().should('include', 'date=1947')
@@ -296,6 +299,7 @@ describe('home page', () => {
     cy.get('.maplibregl-ctrl-date input[type=range]').invoke('val', (new Date()).getFullYear()).trigger('input').trigger('change')
     cy.get('.date-display').should('have.value', 'present')
     cy.url().should('not.include', 'date=')
+    cy.get('.date-close-btn').click()
 
     selectPresetOption('Speed')
     cy.url().should('include', 'tracks=speed')

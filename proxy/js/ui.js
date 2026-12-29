@@ -47,7 +47,7 @@ function syncSheetBackdrop() {
     (typeof legendControl !== 'undefined' && legendControl.isLegendShown()) ||
     (typeof styleControl !== 'undefined' && styleControl.isAnyMenuOpen()) ||
     (typeof searchControl !== 'undefined' && searchControl.isExpanded()) ||
-    (typeof dateControl !== 'undefined' && dateControl.isMobileExpanded())
+    (typeof dateControl !== 'undefined' && dateControl.isExpanded())
   );
   ormSheetBackdrop.classList.toggle('show', hasMobileOverlay);
   ormSheetBackdrop.setAttribute('aria-hidden', String(!hasMobileOverlay));
@@ -64,7 +64,7 @@ function closeAllOverlays(except = null) {
     legendControl.hideLegend();
   }
   if (except !== 'timeline' && typeof dateControl !== 'undefined') {
-    dateControl.collapseMobile();
+    dateControl.collapse();
   }
   syncSheetBackdrop();
 }
@@ -76,9 +76,6 @@ if (ormSheetBackdrop) {
 window.addEventListener('resize', () => {
   if (typeof styleControl !== 'undefined') {
     styleControl.repositionOpenMenu();
-  }
-  if (!isMobileViewport() && typeof dateControl !== 'undefined') {
-    dateControl.collapseMobile();
   }
   syncSheetBackdrop();
 });
@@ -2529,39 +2526,38 @@ class DateControl {
     this.playTimer = null;
   }
 
-  mount(parentContainer) {
-    const dock = createDomElement('div', 'orm-timeline-dock', parentContainer);
-    dock.appendChild(this.onAdd(map));
-    this._dock = dock;
-    return dock;
-  }
-
   onAdd(map) {
     this._map = map;
-    this._container = createDomElement('div', `maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-date${this.options.initiallyShown ? ' show' : ''}`);
-    this._container.setAttribute('role', 'region');
-    this._container.setAttribute('aria-label', 'Historical timeline');
 
-    const toggleBtn = createDomElement('button', 'date-toggle-btn', this._container);
+    // Compact bottom-left trigger button (sits unobtrusively next to Legend)
+    this._triggerContainer = createDomElement('div', `maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-date-trigger${this.options.initiallyShown ? '' : ' d-none'}`);
+
+    const toggleBtn = createDomElement('button', 'date-toggle-btn', this._triggerContainer);
     toggleBtn.type = 'button';
-    toggleBtn.title = 'Toggle historical timeline';
+    toggleBtn.title = 'Historical timeline';
     toggleBtn.setAttribute('aria-label', 'Toggle historical timeline');
     toggleBtn.setAttribute('aria-expanded', 'false');
     this._toggleBtn = toggleBtn;
+
     this.icon = createDomElement('span', 'maplibregl-ctrl-icon', toggleBtn);
     this.icon.setAttribute('aria-hidden', 'true');
-    this.mobilePillLabel = createDomElement('span', 'date-mobile-pill-label', toggleBtn);
-    this.mobilePillLabel.innerText = 'Present';
 
-    const mobileHeader = createDomElement('div', 'date-mobile-header', this._container);
-    const mobileHeaderTitle = createDomElement('span', 'date-mobile-title', mobileHeader);
-    mobileHeaderTitle.innerText = 'Historical timeline';
-    const mobileHeaderActions = createDomElement('div', 'date-mobile-header-actions', mobileHeader);
+    this.triggerBadge = createDomElement('span', 'date-trigger-badge d-none', toggleBtn);
 
-    const mobileCloseBtn = createDomElement('button', 'btn-close orm-popover-close', mobileHeaderActions);
-    mobileCloseBtn.type = 'button';
-    mobileCloseBtn.setAttribute('aria-label', 'Close historical timeline');
-    mobileCloseBtn.onclick = () => this.collapseMobile();
+    // Expandable timeline panel mounted in #orm-overlay-root
+    this._dock = createDomElement('div', 'orm-timeline-dock', ormOverlayRoot || mapContainer);
+    this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-date', this._dock);
+    this._container.setAttribute('role', 'region');
+    this._container.setAttribute('aria-label', 'Historical timeline');
+
+    const header = createDomElement('div', 'date-mobile-header', this._container);
+    const headerTitle = createDomElement('span', 'date-mobile-title', header);
+    headerTitle.innerText = 'Historical timeline';
+
+    const closeBtn = createDomElement('button', 'btn-close orm-popover-close date-close-btn', this._container);
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close historical timeline');
+    closeBtn.onclick = () => this.collapse();
 
     const scrubberRow = createDomElement('div', 'date-scrubber-row', this._container);
 
@@ -2705,45 +2701,44 @@ class DateControl {
     });
 
     toggleBtn.onclick = () => {
-      if (isMobileViewport()) {
-        if (this.isMobileExpanded()) {
-          this.collapseMobile();
-        } else {
-          this.expandMobile();
-        }
+      if (this.isExpanded()) {
+        this.collapse();
       } else {
-        this.dateDisplay.focus();
+        this.expand();
       }
     };
 
     this.onExternalDateChange(this.options.initialSelection);
 
-    return this._container;
+    return this._triggerContainer;
   }
 
-  isMobileExpanded() {
-    return Boolean(this._dock && this._dock.classList.contains('mobile-expanded'));
+  isExpanded() {
+    return Boolean(this._dock && this._dock.classList.contains('open'));
   }
 
-  expandMobile() {
-    if (!this._dock) {
+  expand() {
+    if (!this._dock || !this.isShown()) {
       return;
     }
     closeAllOverlays('timeline');
-    this._dock.classList.add('mobile-expanded');
+    this._dock.classList.add('open');
     if (this._toggleBtn) {
       this._toggleBtn.setAttribute('aria-expanded', 'true');
+      this._toggleBtn.classList.add('expanded');
     }
     syncSheetBackdrop();
   }
 
-  collapseMobile() {
+  collapse() {
     if (!this._dock) {
       return;
     }
-    this._dock.classList.remove('mobile-expanded');
+    this.stopPlay();
+    this._dock.classList.remove('open');
     if (this._toggleBtn) {
       this._toggleBtn.setAttribute('aria-expanded', 'false');
+      this._toggleBtn.classList.remove('expanded');
     }
     syncSheetBackdrop();
   }
@@ -2799,7 +2794,12 @@ class DateControl {
 
   onRemove() {
     this.stopPlay();
-    removeDomElement(this._dock || this._container);
+    if (this._dock) {
+      removeDomElement(this._dock);
+    }
+    if (this._triggerContainer) {
+      removeDomElement(this._triggerContainer);
+    }
     this._map = undefined;
   }
 
@@ -2811,16 +2811,20 @@ class DateControl {
   }
 
   isShown() {
-    return this._container.classList.contains('show');
+    return Boolean(this._triggerContainer && !this._triggerContainer.classList.contains('d-none'));
   }
 
   show() {
-    this._container.classList.add('show');
+    if (this._triggerContainer) {
+      this._triggerContainer.classList.remove('d-none');
+    }
   }
 
   hide() {
-    this.stopPlay();
-    this._container.classList.remove('show');
+    this.collapse();
+    if (this._triggerContainer) {
+      this._triggerContainer.classList.add('d-none');
+    }
   }
 
   isActive() {
@@ -2830,6 +2834,9 @@ class DateControl {
   updateDisplay() {
     const active = this.isActive();
     this.icon.classList.toggle('active', active);
+    if (this._triggerContainer) {
+      this._triggerContainer.classList.toggle('active', active);
+    }
     this.dateDisplay.classList.toggle('active', active);
 
     if (this.decadeButtons) {
@@ -2847,9 +2854,9 @@ class DateControl {
       this.dateDisplay.type = 'text';
       this.dateDisplay.value = 'all';
       this.dateDisplay.disabled = true;
-      if (this.mobilePillLabel) {
-        this.mobilePillLabel.innerText = 'All years';
-        this.mobilePillLabel.classList.add('active');
+      if (this.triggerBadge) {
+        this.triggerBadge.innerText = 'All';
+        this.triggerBadge.classList.remove('d-none');
       }
     } else {
       this.allDates.checked = false;
@@ -2867,9 +2874,10 @@ class DateControl {
         this.dateDisplay.value = this.showDate;
       }
 
-      if (this.mobilePillLabel) {
-        this.mobilePillLabel.innerText = this.showDate === defaultDate ? 'Present' : String(this.showDate);
-        this.mobilePillLabel.classList.toggle('active', this.showDate !== defaultDate);
+      if (this.triggerBadge) {
+        const isHistorical = this.showDate !== defaultDate;
+        this.triggerBadge.innerText = isHistorical ? String(this.showDate) : '';
+        this.triggerBadge.classList.toggle('d-none', !isHistorical);
       }
     }
   }
@@ -4225,7 +4233,6 @@ class WakeLock {
 let wakeLock = new WakeLock()
 geolocateControl.on('trackuserlocationstart', () => wakeLock.acquire())
 geolocateControl.on('trackuserlocationend', () => wakeLock.release())
-dateControl.mount(mapContainer);
 map.addControl(styleControl);
 map.addControl(languageControl);
 map.addControl(navigationControl);
@@ -4275,6 +4282,7 @@ const legendControl = new LegendControl({
     updateConfiguration('legendCountry', legendCountry)
   }
 });
+map.addControl(dateControl, 'bottom-left');
 map.addControl(legendControl, 'bottom-left');
 
 const onMapRotate = bearing => {
