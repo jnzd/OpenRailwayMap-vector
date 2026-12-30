@@ -234,8 +234,6 @@ const sourceLayers = {
         'highspeed',
         'feature',
         'state',
-        'usage',
-        'service',
       ],
       features: [
         {
@@ -2827,8 +2825,7 @@ const sourceLayers = {
   'standard_railway_text_stations_low-standard_railway_text_stations_low': {
     stations: {
       key: [
-        'railway',
-        'state',
+        'station_size',
       ],
       features: stations.features
         .filter(feature => feature.feature === 'station')
@@ -2842,6 +2839,7 @@ const sourceLayers = {
           },
           variants: (feature.variants || []).map(variant => ({
             legend: variant.description,
+            minzoom: variant.minzoom,
             properties: variant.example,
             mapState: variant.mapState,
           })),
@@ -2852,8 +2850,7 @@ const sourceLayers = {
   "standard_railway_text_stations_med-standard_railway_text_stations_med": {
     stations: {
       key: [
-        'railway',
-        'state',
+        'station_size',
       ],
       features: stations.features
         .filter(feature => feature.feature === 'station')
@@ -2867,6 +2864,7 @@ const sourceLayers = {
           },
           variants: (feature.variants || []).map(variant => ({
             legend: variant.description,
+            minzoom: variant.minzoom,
             properties: variant.example,
             mapState: variant.mapState,
           })),
@@ -2877,7 +2875,7 @@ const sourceLayers = {
   "openrailwaymap_stations-standard_railway_text_stations": {
     stations: {
       key: [
-        'railway',
+        'feature',
         'state',
       ],
       features: stations.features.flatMap(feature => [
@@ -2888,6 +2886,7 @@ const sourceLayers = {
           maxzoom: feature.highZoomPolygon ? 13 : undefined,
           properties: {
             ...feature.example,
+            feature: feature.feature,
             railway: feature.feature,
           },
           mapState: feature.mapState,
@@ -2900,6 +2899,7 @@ const sourceLayers = {
           properties: {
             ...feature.example,
             ...variant.example,
+            feature: feature.feature,
           },
           mapState: variant.mapState,
         })),
@@ -2942,7 +2942,7 @@ const sourceLayers = {
   "openrailwaymap_stations-standard_railway_grouped_stations": {
     stations: {
       key: [
-        'railway',
+        'feature',
         'state',
       ],
       features: stations.features
@@ -2953,10 +2953,12 @@ const sourceLayers = {
           minzoom: feature.minzoom,
           properties: {
             ...feature.example,
+            feature: feature.feature,
             railway: feature.feature,
           },
           variants: (feature.variants || []).map(variant => ({
             legend: variant.description,
+            minzoom: variant.minzoom,
             properties: variant.example,
             mapState: variant.mapState,
           })),
@@ -2978,9 +2980,7 @@ const sourceLayers = {
   },
   "openrailwaymap_stations-standard_interlocking": {
     interlocking: {
-      key: [
-        'feature',
-      ],
+      key: [],
       features: [
         {
           legend: 'Interlocking',
@@ -3580,9 +3580,7 @@ const sourceLayers = {
 
   "openrailwaymap_substation-electrification_substation": {
     substations: {
-      key: [
-        'feature',
-      ],
+      key: [],
       features: [
         {
           legend: 'Traction substation',

@@ -69,6 +69,10 @@ const colors = {
     text: themeSwitch('#585858', '#ccc'),
   },
   route: themeSwitch('hsla(312, 100%, 50%, 0.6)', 'hsla(312, 100%, 50%, 0.6)'),
+  selection: {
+    main: themeSwitch('#0091ff', '#38c6ff'),
+    casing: themeSwitch('white', '#111'),
+  },
   styles: {
     standard: {
       main: themeSwitch('#ff8100', '#ff8100'),
@@ -202,8 +206,143 @@ const trainProtectionColor = field => ['case',
   ],
 ];
 
-const railway_casing_add = 1;
-const bridge_casing_add = 3;
+const railway_casing_add = 0.85;
+const bridge_casing_add = 1.25;
+const dashed_casing_gap = 0.1;
+
+// Priority order for station symbol placement (lower = higher priority)
+const stationSortKey = ['+',
+  ['match', ['get', 'station_size'],
+    'large', 10,
+    'normal', 20,
+    'small', 30,
+    40,
+  ],
+  ['match', ['get', 'state'],
+    'present', 0,
+    50,
+  ],
+  ['match', ['get', 'feature'],
+    'station', 0,
+    'halt', 5,
+    'yard', 8,
+    12,
+  ],
+];
+
+// Shared between the station label layers of small stations and of the other stations
+const stationStateFilter = ['match', ['get', 'state'],
+  'construction', ['global-state', 'showConstructionInfrastructure'],
+  'proposed', ['global-state', 'showProposedInfrastructure'],
+  'abandoned', ['global-state', 'showAbandonedInfrastructure'],
+  'razed', ['global-state', 'showRazedInfrastructure'],
+  true,
+];
+
+const stationColor = ['match', ['global-state', 'stations'],
+  'station', ['case',
+    ['==', ['get', 'feature'], 'yard'], colors.styles.standard.yardText,
+    ['any',
+      ['==', ['get', 'feature'], 'station'],
+      ['==', ['get', 'feature'], 'halt'],
+      ['==', ['get', 'feature'], 'tram_stop'],
+    ], ['case',
+      ['==', ['get', 'station'], 'light_rail'], colors.styles.standard.lightRailText,
+      ['==', ['get', 'station'], 'monorail'], colors.styles.standard.monorailText,
+      ['==', ['get', 'station'], 'tram'], colors.styles.standard.tramStopText,
+      ['==', ['get', 'station'], 'miniature'], colors.styles.standard.miniatureText,
+      ['==', ['get', 'station'], 'funicular'], colors.styles.standard.funicularText,
+      colors.styles.standard.stationsText,
+    ],
+    colors.styles.standard.defaultText,
+  ],
+  'operator', ['coalesce', ['get', 'operator_color'], 'gray'],
+  'owner', ['coalesce', ['get', 'owner_color'], 'gray'],
+  'black',
+];
+
+const stationHaloColor = ['match', ['global-state', 'stations'],
+  'station', ['case',
+    ['boolean', ['feature-state', 'hover'], false], colors.hover.textHalo,
+    colors.halo,
+  ],
+  'operator', ['case',
+    ['==', ['get', 'operator_bright'], false], ['case',
+      ['boolean', ['feature-state', 'hover'], false], colors.hover.textHaloInverted,
+      colors.haloInverted,
+    ],
+    ['boolean', ['feature-state', 'hover'], false], colors.hover.textHalo,
+    colors.halo,
+  ],
+  'owner', ['case',
+    ['==', ['get', 'owner_bright'], false], ['case',
+      ['boolean', ['feature-state', 'hover'], false], colors.hover.textHaloInverted,
+      colors.haloInverted,
+    ],
+    ['boolean', ['feature-state', 'hover'], false], colors.hover.textHalo,
+    colors.halo,
+  ],
+  'black',
+];
+
+const stationIcon = ['image', ['concat', 'sdf:general/station-', ['case',
+  ['in', ['get', 'state'], ['literal', ['disused', 'abandoned', 'razed', 'preserved']]], 'past',
+  ['in', ['get', 'state'], ['literal', ['construction', 'proposed']]], 'future',
+  ['get', 'station_size'],
+]]];
+
+const stationName = ['case',
+  ['!=', ['get', 'localized_name'], null],
+  ['format',
+    ['get', 'localized_name'],
+    {},
+    ['case',
+      ['!=', ['get', 'name'], ['get', 'localized_name']], ['concat', '\n', ['get', 'name']],
+      '',
+    ],
+    {
+      'text-font': ['literal', font.regular],
+    },
+  ],
+  '',
+];
+
+const stationFont = ['case',
+  ['in', ['get', 'state'], ['literal', ['construction', 'proposed']]], ['literal', font.italic],
+  ['literal', font.bold],
+];
+
+// Recursively add stroke padding to constant, interpolate, and match line-width expressions
+const addLineWidth = (expr, extra) => {
+  if (typeof expr === 'number') {
+    return Number((expr + extra).toFixed(3));
+  }
+  if (Array.isArray(expr)) {
+    if (expr[0] === 'interpolate') {
+      return expr.map((item, idx) => (idx >= 4 && idx % 2 === 0) ? addLineWidth(item, extra) : item);
+    }
+    if (expr[0] === 'match') {
+      return expr.map((item, idx) => {
+        if (idx < 2) return item;
+        if (idx === expr.length - 1 || idx % 2 === 1) return addLineWidth(item, extra);
+        return item;
+      });
+    }
+  }
+  return ['+', expr, extra];
+};
+
+// Dash lengths scale with the line width. The casing of a dashed line keeps the width of the line itself, and is
+// drawn on both sides of a gap hidden below the line, such that the dashes of both line up.
+const casingPaint = (width, dash) => dash
+  ? {
+    'line-width': width,
+    'line-gap-width': dashed_casing_gap,
+    'line-dasharray': dash,
+  }
+  : {
+    'line-width': addLineWidth(width, 2 * railway_casing_add),
+  };
 
 // TODO move to variable
 const abandoned_dasharray = [2.5, 2.5];
@@ -586,6 +725,14 @@ const sources = {
       features: [],
     },
   },
+  selection: {
+    type: 'geojson',
+    // Data will be updated with the track shown in the popup
+    data: {
+      type: 'FeatureCollection',
+      features: [],
+    },
+  },
   route: {
     type: 'geojson',
     // Data will be updated with URL of route GeoJSON
@@ -773,6 +920,11 @@ const duplicateLayersForDashStates = ({ id, states, ...rest }) => {
   ]
 }
 
+// Low zoom tracks stay visible until the high zoom tiles have loaded
+const lowZoomTracks = layer => layer.source.endsWith('_railway_line_low')
+  ? {...layer, maxzoom: 12, visibility: ['all', ['global-state', 'showLowZoomTracks'], layer.visibility]}
+  : layer;
+
 const railwayLine = (text, layers) => [
 
   // Tunnels
@@ -813,9 +965,7 @@ const railwayLine = (text, layers) => [
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
-        'line-dasharray': dash ?? undefined,
+        ...casingPaint(width, dash),
       },
     })),
   ...layers
@@ -965,14 +1115,12 @@ const railwayLine = (text, layers) => [
           'visible',
         ],
         'line-join': 'round',
-        'line-cap': 'butt',
+        'line-cap': dash ? 'butt' : 'round',
         'line-sort-key': sort,
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
-        'line-dasharray': dash ?? undefined,
+        ...casingPaint(width, dash),
       },
     })),
   ...layers
@@ -1055,8 +1203,7 @@ const railwayLine = (text, layers) => [
         },
         paint: {
           'line-color': colors.styles.standard.casing.bridge,
-          'line-width': width,
-          'line-gap-width': bridge_casing_add,
+          'line-width': addLineWidth(width, 2 * (railway_casing_add + bridge_casing_add)),
         }
       },
       {
@@ -1090,8 +1237,7 @@ const railwayLine = (text, layers) => [
         },
         paint: {
           'line-color': colors.casing,
-          'line-width': width,
-          'line-gap-width': railway_casing_add,
+          'line-width': addLineWidth(width, 2 * railway_casing_add),
         }
       },
     ]),
@@ -1299,9 +1445,7 @@ const historicalRailwayLine = (text, layers) => [
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
-        'line-dasharray': abandoned_dasharray,
+        ...casingPaint(width, abandoned_dasharray),
       },
     },
     {
@@ -1331,9 +1475,7 @@ const historicalRailwayLine = (text, layers) => [
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
-        'line-dasharray': dash ?? undefined,
+        ...casingPaint(width, dash),
       },
     }
   ]),
@@ -1466,9 +1608,7 @@ const historicalRailwayLine = (text, layers) => [
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
-        'line-dasharray': abandoned_dasharray,
+        ...casingPaint(width, abandoned_dasharray),
       },
     },
     {
@@ -1494,14 +1634,12 @@ const historicalRailwayLine = (text, layers) => [
           'none',
         ],
         'line-join': 'round',
-        'line-cap': 'butt',
+        'line-cap': dash ? 'butt' : 'round',
         'line-sort-key': sort,
       },
       paint: {
         'line-color': colors.casing,
-        'line-width': width,
-        'line-gap-width': railway_casing_add,
-        'line-dasharray': dash ?? undefined,
+        ...casingPaint(width, dash),
       },
     }
   ]),
@@ -1908,6 +2046,24 @@ const hillshade = {
     ],
   }
 }
+
+// Narrow enough to tell parallel tracks apart
+const selection = [
+  {id: 'selection_casing', color: colors.selection.casing, width: 6},
+  {id: 'selection', color: colors.selection.main, width: 3.5},
+].map(({id, color, width}) => ({
+  id,
+  type: 'line',
+  source: 'selection',
+  layout: {
+    'line-join': 'round',
+    'line-cap': 'round',
+  },
+  paint: {
+    'line-color': color,
+    'line-width': width,
+  },
+}));
 
 const route = {
   id: 'route',
@@ -3535,8 +3691,12 @@ const layers = [
         color: gaugeColor('gauge2', 'gaugeint2'),
         visibility: ['==', ['global-state', 'tracks'], 'gauge'],
       },
-    ],
+    ].map(lowZoomTracks),
   ),
+
+  // Track shown in the popup, below the labels
+
+  ...selection,
 
   // Substations
 
@@ -3862,9 +4022,11 @@ const layers = [
         ['in', ['global-state', 'stations'], ['literal', ['station', 'operator', 'owner']]], 'visible',
         'none',
       ],
+      'symbol-sort-key': stationSortKey,
       'symbol-z-order': 'source',
       'icon-image': 'sdf:general/station-small',
-      'icon-overlap': 'always',
+      'icon-overlap': 'never',
+      'icon-padding': 4,
     },
   },
   {
@@ -3942,9 +4104,11 @@ const layers = [
         ['in', ['global-state', 'stations'], ['literal', ['station', 'operator', 'owner']]], 'visible',
         'none',
       ],
+      'symbol-sort-key': stationSortKey,
       'symbol-z-order': 'source',
       'icon-image': ['image', ['concat', 'sdf:general/station-', ['get', 'station_size']]],
-      'icon-overlap': 'always',
+      'icon-overlap': 'never',
+      'icon-padding': 5,
       'text-field': ['match', ['global-state', 'stationLowZoomLabel'],
         'label', ['get', 'label'],
         'name', ['get', 'localized_name'],
@@ -3952,9 +4116,9 @@ const layers = [
       ],
       'text-font': font.bold,
       'text-size': 11,
-      'text-padding': 10,
+      'text-padding': 6,
       'text-max-width': 8,
-      'text-optional': true,
+      'text-optional': false,
       'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
     },
   },
@@ -3965,6 +4129,7 @@ const layers = [
     maxzoom: 8,
     source: 'standard_railway_text_stations_med',
     'source-layer': 'standard_railway_text_stations_med',
+    filter: ['!=', ['get', 'station_size'], 'small'],
     paint: {
       'text-color': ['match', ['global-state', 'stations'],
         'station', colors.styles.standard.stationsText,
@@ -4033,22 +4198,21 @@ const layers = [
         ['in', ['global-state', 'stations'], ['literal', ['station', 'operator', 'owner']]], 'visible',
         'none',
       ],
+      'symbol-sort-key': stationSortKey,
       'symbol-z-order': 'source',
       'icon-image': ['image', ['concat', 'sdf:general/station-', ['get', 'station_size']]],
-      'icon-overlap': 'always',
-      'text-field': ['match', ['get', 'station_size'],
-        'small', '',
-        ['match', ['global-state', 'stationLowZoomLabel'],
-          'label', ['get', 'label'],
-          'name', ['get', 'localized_name'],
-          '',
-        ],
+      'icon-overlap': 'never',
+      'icon-padding': 4,
+      'text-field': ['match', ['global-state', 'stationLowZoomLabel'],
+        'label', ['get', 'label'],
+        'name', ['get', 'localized_name'],
+        '',
       ],
       'text-font': font.bold,
       'text-size': 11,
-      'text-padding': 10,
+      'text-padding': 6,
       'text-max-width': 8,
-      'text-optional': true,
+      'text-optional': false,
       'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
     },
   },
@@ -4945,109 +5109,26 @@ const layers = [
   // Station labels
 
   {
-    id: 'railway_text_stations',
+    id: 'railway_text_stations_small',
     type: 'symbol',
-    minzoom: 8,
+    minzoom: 10,
     maxzoom: 13,
     source: 'openrailwaymap_stations',
     'source-layer': 'standard_railway_text_stations',
-    filter: ['match', ['get', 'state'],
-      'construction', ['global-state', 'showConstructionInfrastructure'],
-      'proposed', ['global-state', 'showProposedInfrastructure'],
-      'abandoned', ['global-state', 'showAbandonedInfrastructure'],
-      'razed', ['global-state', 'showRazedInfrastructure'],
-      true,
+    filter: ['all',
+      ['==', ['get', 'station_size'], 'small'],
+      stationStateFilter,
     ],
     paint: {
-      'text-color': ['match', ['global-state', 'stations'],
-        'station', ['case',
-          ['==', ['get', 'feature'], 'yard'], colors.styles.standard.yardText,
-          ['any',
-            ['==', ['get', 'feature'], 'station'],
-            ['==', ['get', 'feature'], 'halt'],
-            ['==', ['get', 'feature'], 'tram_stop'],
-          ], ['case',
-            ['==', ['get', 'station'], 'light_rail'], colors.styles.standard.lightRailText,
-            ['==', ['get', 'station'], 'monorail'], colors.styles.standard.monorailText,
-            ['==', ['get', 'station'], 'tram'], colors.styles.standard.tramStopText,
-            ['==', ['get', 'station'], 'miniature'], colors.styles.standard.miniatureText,
-            ['==', ['get', 'station'], 'funicular'], colors.styles.standard.funicularText,
-            colors.styles.standard.stationsText,
-          ],
-          colors.styles.standard.defaultText,
-        ],
-        'operator', ['coalesce', ['get', 'operator_color'], 'gray'],
-        'owner', ['coalesce', ['get', 'owner_color'], 'gray'],
-        'black',
-      ],
-      'text-halo-color': ['match', ['global-state', 'stations'],
-        'station', ['case',
-          ['boolean', ['feature-state', 'hover'], false], colors.hover.textHalo,
-          colors.halo,
-        ],
-        'operator', ['case',
-          ['==', ['get', 'operator_bright'], false], ['case',
-            ['boolean', ['feature-state', 'hover'], false], colors.hover.textHaloInverted,
-            colors.haloInverted,
-          ],
-          ['boolean', ['feature-state', 'hover'], false], colors.hover.textHalo,
-          colors.halo,
-        ],
-        'owner', ['case',
-          ['==', ['get', 'owner_bright'], false], ['case',
-            ['boolean', ['feature-state', 'hover'], false], colors.hover.textHaloInverted,
-            colors.haloInverted,
-          ],
-          ['boolean', ['feature-state', 'hover'], false], colors.hover.textHalo,
-          colors.halo,
-        ],
-        'black',
-      ],
+      'text-color': stationColor,
+      'text-halo-color': stationHaloColor,
       'text-halo-width': 1.5,
-      'icon-color': ['match', ['global-state', 'stations'],
-        'station', ['case',
-          ['==', ['get', 'feature'], 'yard'], colors.styles.standard.yardText,
-          ['any',
-            ['==', ['get', 'feature'], 'station'],
-            ['==', ['get', 'feature'], 'halt'],
-            ['==', ['get', 'feature'], 'tram_stop'],
-          ], ['case',
-            ['==', ['get', 'station'], 'light_rail'], colors.styles.standard.lightRailText,
-            ['==', ['get', 'station'], 'monorail'], colors.styles.standard.monorailText,
-            ['==', ['get', 'station'], 'tram'], colors.styles.standard.tramStopText,
-            ['==', ['get', 'station'], 'miniature'], colors.styles.standard.miniatureText,
-            ['==', ['get', 'station'], 'funicular'], colors.styles.standard.funicularText,
-            colors.styles.standard.stationsText,
-          ],
-          colors.styles.standard.defaultText,
-        ],
-        'operator', ['coalesce', ['get', 'operator_color'], 'gray'],
-        'owner', ['coalesce', ['get', 'owner_color'], 'gray'],
-        'black',
-      ],
+      'icon-color': stationColor,
       'icon-halo-width': 1.5,
-      'icon-halo-color': ['match', ['global-state', 'stations'],
-        'station', ['case',
-          ['boolean', ['feature-state', 'hover'], false], colors.hover.textHalo,
-          colors.halo,
-        ],
-        'operator', ['case',
-          ['==', ['get', 'operator_bright'], false], ['case',
-            ['boolean', ['feature-state', 'hover'], false], colors.hover.textHaloInverted,
-            colors.haloInverted,
-          ],
-          ['boolean', ['feature-state', 'hover'], false], colors.hover.textHalo,
-          colors.halo,
-        ],
-        'owner', ['case',
-          ['==', ['get', 'owner_bright'], false], ['case',
-            ['boolean', ['feature-state', 'hover'], false], colors.hover.textHaloInverted,
-            colors.haloInverted,
-          ],
-          ['boolean', ['feature-state', 'hover'], false], colors.hover.textHalo,
-          colors.halo,
-        ],
-        'black',
+      'icon-halo-color': stationHaloColor,
+      'icon-opacity': ['interpolate', ['linear'], ['zoom'],
+        10, 0.78,
+        11.5, 1,
       ],
     },
     layout: {
@@ -5056,13 +5137,65 @@ const layers = [
         ['in', ['global-state', 'stations'], ['literal', ['station', 'operator', 'owner']]], 'visible',
         'none',
       ],
+      'symbol-sort-key': stationSortKey,
       'symbol-z-order': 'source',
-      'icon-image': ['image', ['concat', 'sdf:general/station-', ['case',
-        ['in', ['get', 'state'], ['literal', ['disused', 'abandoned', 'razed', 'preserved']]], 'past',
-        ['in', ['get', 'state'], ['literal', ['construction', 'proposed']]], 'future',
-        ['get', 'station_size'],
-      ]]],
-      'icon-overlap': 'always',
+      'icon-image': stationIcon,
+      'icon-size': ['interpolate', ['linear'], ['zoom'],
+        10, 0.8,
+        11.5, 1,
+      ],
+      'icon-overlap': ['step', ['zoom'], 'never', 12, 'always'],
+      'icon-padding': ['interpolate', ['linear'], ['zoom'],
+        10, 4,
+        12, 1,
+      ],
+      'text-field': ['step', ['zoom'],
+        ['coalesce', ['get', 'localized_name'], ''],
+        12,
+        stationName,
+      ],
+      'text-font': stationFont,
+      'text-size': 10.5,
+      'text-padding': 8,
+      'text-max-width': 8,
+      'text-optional': true,
+      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+    },
+  },
+  {
+    id: 'railway_text_stations',
+    type: 'symbol',
+    minzoom: 8,
+    maxzoom: 13,
+    source: 'openrailwaymap_stations',
+    'source-layer': 'standard_railway_text_stations',
+    filter: ['all',
+      ['!=', ['get', 'station_size'], 'small'],
+      stationStateFilter,
+    ],
+    paint: {
+      'text-color': stationColor,
+      'text-halo-color': stationHaloColor,
+      'text-halo-width': 1.5,
+      'icon-color': stationColor,
+      'icon-halo-width': 1.5,
+      'icon-halo-color': stationHaloColor,
+    },
+    layout: {
+      'visibility': ['case',
+        ['<', ['global-state', 'date'], defaultDate], 'none',
+        ['in', ['global-state', 'stations'], ['literal', ['station', 'operator', 'owner']]], 'visible',
+        'none',
+      ],
+      'symbol-sort-key': stationSortKey,
+      'symbol-z-order': 'source',
+      'icon-image': stationIcon,
+      'icon-overlap': ['step', ['zoom'], 'never', 12, 'always'],
+      'icon-padding': ['interpolate', ['linear'], ['zoom'],
+        8, 5,
+        10, 2,
+        12, 0,
+      ],
       'text-field': ['step', ['zoom'],
         ['match', ['global-state', 'stationLowZoomLabel'],
           'label', ['get', 'label'],
@@ -5072,28 +5205,11 @@ const layers = [
         10,
         ['coalesce', ['get', 'localized_name'], ''],
         12,
-        ['case',
-          ['!=', ['get', 'localized_name'], null],
-          ['format',
-            ['get', 'localized_name'],
-            {},
-            ['case',
-              ['!=', ['get', 'name'], ['get', 'localized_name']], ['concat', '\n', ['get', 'name']],
-              '',
-            ],
-            {
-              'text-font': ['literal', font.regular],
-            },
-          ],
-          '',
-        ],
+        stationName,
       ],
-      'text-font': ['case',
-        ['in', ['get', 'state'], ['literal', ['construction', 'proposed']]], ['literal', font.italic],
-        ['literal', font.bold],
-      ],
+      'text-font': stationFont,
       'text-size': 11,
-      'text-padding': 10,
+      'text-padding': 6,
       'text-max-width': 8,
       'text-optional': true,
       'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
@@ -5541,6 +5657,9 @@ const makeStyle = () => ({
     },
     hillshade: {
       default: false,
+    },
+    showLowZoomTracks: {
+      default: true,
     },
     stations: {
       // Values: station, operator, owner, none
