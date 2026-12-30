@@ -5158,16 +5158,14 @@ map.on('rotate', () => onMapRotate(map.getBearing()));
 map.on('pitch', () => onMapPitch(map.getPitch()));
 map.setMissingStyleImageResolver(async ids => await generateImage([map, legendControl.legendMap], ids));
 
-// Keep low-zoom track underlay visible around the z=7 source boundary while high-zoom tiles are loading.
-// It is already shown a bit above the boundary, so that its tiles are there in time when zooming out quickly.
+// Keep low-zoom track underlay visible across the z=7 source boundary until high-zoom tiles finish loading
 let lowZoomTracksVisible = initialZoom < 7;
 function syncLowZoomTrackHandoff(allowHide = false) {
   const z = map.getZoom();
-  const highZoomTracksLoaded = map.style?._loaded && map.getSource('high') && map.isSourceLoaded('high');
   let wantLow = lowZoomTracksVisible;
-  if (z < 7 || (z < 9 && !highZoomTracksLoaded)) {
+  if (z < 7) {
     wantLow = true;
-  } else if (allowHide && lowZoomTracksVisible && highZoomTracksLoaded) {
+  } else if (allowHide && lowZoomTracksVisible && map.isStyleLoaded() && map.getSource('high') && map.isSourceLoaded('high')) {
     wantLow = false;
   }
   if (wantLow !== lowZoomTracksVisible) {
