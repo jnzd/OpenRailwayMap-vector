@@ -7,6 +7,7 @@ const backgroundOpacityValue = document.getElementById('backgroundOpacityValue')
 const backgroundDarkInvertControl = document.getElementById('backgroundDarkInvert');
 const backgroundPresetSelect = document.getElementById('backgroundPresetSelect');
 const backgroundUrlControl = document.getElementById('backgroundUrl');
+const backgroundCustomFields = document.getElementById('backgroundCustomFields');
 const backgroundHillShadeControl = document.getElementById('backgroundHillShade');
 const localizationCustomLanguageControl = document.getElementById('localizationCustomLanguage');
 const diagnosticsEnabledControl = document.getElementById('diagnosticsEnabled');
@@ -186,11 +187,6 @@ const icons = {
     crossing: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" viewBox="0 0 5120 5120"><g><path d="M2270 3875V2630l145-72 145-73 145 73 145 72v2490h-580V3875z"/><path d="M405 3034c-110-42-202-77-203-79-3-3 23-99 104-381l15-52 749-378c412-208 746-382 742-386-4-3-338-174-742-378s-739-375-743-380c-15-14-129-422-120-431 4-4 99-41 209-83l202-75 971 490 971 490 972-490 971-490 201 75c111 42 205 79 209 83 9 8-105 417-120 431-4 5-339 176-743 380s-738 375-742 378c-4 4 330 178 742 386l749 378 16 56c9 31 37 128 62 215s44 160 41 162c-2 3-97 39-210 81l-206 76-971-488-971-489-969 488c-533 268-972 487-977 487-5-1-99-35-209-76z"/><path d="m2413 967-143-72V0h580v895l-144 73c-79 39-145 72-147 71-2 0-68-32-146-72z"/></g></svg>',
   },
   edit: '<svg xmlns="http://www.w3.org/2000/svg" width="auto" height="16" fill="#007bff" viewBox="0 0 24 24"><path d="M7.127 22.562l-7.127 1.438 1.438-7.128 5.689 5.69zm1.414-1.414l11.228-11.225-5.69-5.692-11.227 11.227 5.689 5.69zm9.768-21.148l-2.816 2.817 5.691 5.691 2.816-2.819-5.691-5.689z"/></svg>',
-  osm: {
-    node: 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTIiIGhlaWdodD0iMTIiIHZpZXdCb3g9IjAgMCAxMiAxMiI+CjxwYXRoIGZpbGwtcnVsZT0ibm9uemVybyIgZmlsbD0icmdiKDEwMCUsIDEwMCUsIDEwMCUpIiBmaWxsLW9wYWNpdHk9IjEiIGQ9Ik0gMS44MjgxMjUgMC4zMjgxMjUgTCAxMC4xNzE4NzUgMC4zMjgxMjUgQyAxMSAwLjMyODEyNSAxMS42NzE4NzUgMSAxMS42NzE4NzUgMS44MjgxMjUgTCAxMS42NzE4NzUgMTAuMTcxODc1IEMgMTEuNjcxODc1IDExIDExIDExLjY3MTg3NSAxMC4xNzE4NzUgMTEuNjcxODc1IEwgMS44MjgxMjUgMTEuNjcxODc1IEMgMSAxMS42NzE4NzUgMC4zMjgxMjUgMTEgMC4zMjgxMjUgMTAuMTcxODc1IEwgMC4zMjgxMjUgMS44MjgxMjUgQyAwLjMyODEyNSAxIDEgMC4zMjgxMjUgMS44MjgxMjUgMC4zMjgxMjUgWiBNIDEuODI4MTI1IDAuMzI4MTI1ICIvPgo8cGF0aCBmaWxsLXJ1bGU9Im5vbnplcm8iIGZpbGw9InJnYig3NC41MDk4MDQlLCA5MC4xOTYwNzglLCA3NC41MDk4MDQlKSIgZmlsbC1vcGFjaXR5PSIxIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlPSJyZ2IoMCUsIDAlLCAwJSkiIHN0cm9rZS1vcGFjaXR5PSIxIiBzdHJva2UtbWl0ZXJsaW1pdD0iNCIgZD0iTSAxNTIgMTI4IEMgMTUyIDE0MS4yNSAxNDEuMjUgMTUyIDEyOCAxNTIgQyAxMTQuNzUgMTUyIDEwNCAxNDEuMjUgMTA0IDEyOCBDIDEwNCAxMTQuNzUgMTE0Ljc1IDEwNCAxMjggMTA0IEMgMTQxLjI1IDEwNCAxNTIgMTE0Ljc1IDE1MiAxMjggWiBNIDE1MiAxMjggIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjA0Njg3NSwgMCwgMCwgMC4wNDY4NzUsIDAsIDApIi8+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBzdHJva2U9InJnYigwJSwgMCUsIDAlKSIgc3Ryb2tlLW9wYWNpdHk9IjEiIHN0cm9rZS1taXRlcmxpbWl0PSI0IiBkPSJNIDM5IDcgTCAyMTcgNyBDIDIzNC42NjY2NjcgNyAyNDkgMjEuMzMzMzMzIDI0OSAzOSBMIDI0OSAyMTcgQyAyNDkgMjM0LjY2NjY2NyAyMzQuNjY2NjY3IDI0OSAyMTcgMjQ5IEwgMzkgMjQ5IEMgMjEuMzMzMzMzIDI0OSA3IDIzNC42NjY2NjcgNyAyMTcgTCA3IDM5IEMgNyAyMS4zMzMzMzMgMjEuMzMzMzMzIDcgMzkgNyBaIE0gMzkgNyAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDQ2ODc1LCAwLCAwLCAwLjA0Njg3NSwgMCwgMCkiLz4KPC9zdmc+Cg==',
-    way: 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTIiIGhlaWdodD0iMTIiIHZpZXdCb3g9IjAgMCAxMiAxMiI+CjxwYXRoIGZpbGwtcnVsZT0ibm9uemVybyIgZmlsbD0icmdiKDEwMCUsIDEwMCUsIDEwMCUpIiBmaWxsLW9wYWNpdHk9IjEiIGQ9Ik0gMS44MjgxMjUgMC4zMjgxMjUgTCAxMC4xNzE4NzUgMC4zMjgxMjUgQyAxMSAwLjMyODEyNSAxMS42NzE4NzUgMSAxMS42NzE4NzUgMS44MjgxMjUgTCAxMS42NzE4NzUgMTAuMTcxODc1IEMgMTEuNjcxODc1IDExIDExIDExLjY3MTg3NSAxMC4xNzE4NzUgMTEuNjcxODc1IEwgMS44MjgxMjUgMTEuNjcxODc1IEMgMSAxMS42NzE4NzUgMC4zMjgxMjUgMTEgMC4zMjgxMjUgMTAuMTcxODc1IEwgMC4zMjgxMjUgMS44MjgxMjUgQyAwLjMyODEyNSAxIDEgMC4zMjgxMjUgMS44MjgxMjUgMC4zMjgxMjUgWiBNIDEuODI4MTI1IDAuMzI4MTI1ICIvPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlPSJyZ2IoODAlLCA4MCUsIDgwJSkiIHN0cm9rZS1vcGFjaXR5PSIxIiBzdHJva2UtbWl0ZXJsaW1pdD0iNCIgZD0iTSAxNjkgNTggTCA1NyAxNDUgTCAxOTUgMTk5ICIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wNDY4NzUsIDAsIDAsIDAuMDQ2ODc1LCAwLCAwKSIvPgo8cGF0aCBmaWxsLXJ1bGU9Im5vbnplcm8iIGZpbGw9InJnYigwJSwgMCUsIDAlKSIgZmlsbC1vcGFjaXR5PSIxIiBkPSJNIDkuMDQ2ODc1IDIuNzE4NzUgQyA5LjA0Njg3NSAzLjMzOTg0NCA4LjU0Mjk2OSAzLjg0Mzc1IDcuOTIxODc1IDMuODQzNzUgQyA3LjMwMDc4MSAzLjg0Mzc1IDYuNzk2ODc1IDMuMzM5ODQ0IDYuNzk2ODc1IDIuNzE4NzUgQyA2Ljc5Njg3NSAyLjA5NzY1NiA3LjMwMDc4MSAxLjU5Mzc1IDcuOTIxODc1IDEuNTkzNzUgQyA4LjU0Mjk2OSAxLjU5Mzc1IDkuMDQ2ODc1IDIuMDk3NjU2IDkuMDQ2ODc1IDIuNzE4NzUgWiBNIDkuMDQ2ODc1IDIuNzE4NzUgIi8+CjxwYXRoIGZpbGwtcnVsZT0ibm9uemVybyIgZmlsbD0icmdiKDAlLCAwJSwgMCUpIiBmaWxsLW9wYWNpdHk9IjEiIGQ9Ik0gMy43OTY4NzUgNi43OTY4NzUgQyAzLjc5Njg3NSA3LjQxNzk2OSAzLjI5Mjk2OSA3LjkyMTg3NSAyLjY3MTg3NSA3LjkyMTg3NSBDIDIuMDUwNzgxIDcuOTIxODc1IDEuNTQ2ODc1IDcuNDE3OTY5IDEuNTQ2ODc1IDYuNzk2ODc1IEMgMS41NDY4NzUgNi4xNzU3ODEgMi4wNTA3ODEgNS42NzE4NzUgMi42NzE4NzUgNS42NzE4NzUgQyAzLjI5Mjk2OSA1LjY3MTg3NSAzLjc5Njg3NSA2LjE3NTc4MSAzLjc5Njg3NSA2Ljc5Njg3NSBaIE0gMy43OTY4NzUgNi43OTY4NzUgIi8+CjxwYXRoIGZpbGwtcnVsZT0ibm9uemVybyIgZmlsbD0icmdiKDAlLCAwJSwgMCUpIiBmaWxsLW9wYWNpdHk9IjEiIGQ9Ik0gMTAuMjY1NjI1IDkuMzI4MTI1IEMgMTAuMjY1NjI1IDkuOTQ5MjE5IDkuNzYxNzE5IDEwLjQ1MzEyNSA5LjE0MDYyNSAxMC40NTMxMjUgQyA4LjUxOTUzMSAxMC40NTMxMjUgOC4wMTU2MjUgOS45NDkyMTkgOC4wMTU2MjUgOS4zMjgxMjUgQyA4LjAxNTYyNSA4LjcwNzAzMSA4LjUxOTUzMSA4LjIwMzEyNSA5LjE0MDYyNSA4LjIwMzEyNSBDIDkuNzYxNzE5IDguMjAzMTI1IDEwLjI2NTYyNSA4LjcwNzAzMSAxMC4yNjU2MjUgOS4zMjgxMjUgWiBNIDEwLjI2NTYyNSA5LjMyODEyNSAiLz4KPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIHN0cm9rZT0icmdiKDAlLCAwJSwgMCUpIiBzdHJva2Utb3BhY2l0eT0iMSIgc3Ryb2tlLW1pdGVybGltaXQ9IjQiIGQ9Ik0gMzkgNyBMIDIxNyA3IEMgMjM0LjY2NjY2NyA3IDI0OSAyMS4zMzMzMzMgMjQ5IDM5IEwgMjQ5IDIxNyBDIDI0OSAyMzQuNjY2NjY3IDIzNC42NjY2NjcgMjQ5IDIxNyAyNDkgTCAzOSAyNDkgQyAyMS4zMzMzMzMgMjQ5IDcgMjM0LjY2NjY2NyA3IDIxNyBMIDcgMzkgQyA3IDIxLjMzMzMzMyAyMS4zMzMzMzMgNyAzOSA3IFogTSAzOSA3ICIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wNDY4NzUsIDAsIDAsIDAuMDQ2ODc1LCAwLCAwKSIvPgo8L3N2Zz4K',
-    relation: 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIj8+CjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiIHhtbG5zOmNjPSJodHRwOi8vY3JlYXRpdmVjb21tb25zLm9yZy9ucyMiIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIgdmVyc2lvbj0iMS4wIiBoZWlnaHQ9IjI1NiIgd2lkdGg9IjI1NiI+PHRpdGxlPk9wZW5TdHJlZXRNYXAgcmVsYXRpb24gZWxlbWVudCBpY29uPC90aXRsZT48bWV0YWRhdGE+PHJkZjpSREY+PGNjOldvcmsgcmRmOmFib3V0PSIiPjxkYzpmb3JtYXQ+aW1hZ2Uvc3ZnK3htbDwvZGM6Zm9ybWF0PjxkYzp0eXBlIHJkZjpyZXNvdXJjZT0iaHR0cDovL3B1cmwub3JnL2RjL2RjbWl0eXBlL1N0aWxsSW1hZ2UiLz48ZGM6dGl0bGU+T3BlblN0cmVldE1hcCByZWxhdGlvbiBlbGVtZW50IGljb248L2RjOnRpdGxlPjxjYzpsaWNlbnNlIHJkZjpyZXNvdXJjZT0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbGljZW5zZXMvYnkvMy4wLyIvPjxkYzpkYXRlPjIwMTQtMDMtMTA8L2RjOmRhdGU+PGRjOmNyZWF0b3I+PGNjOkFnZW50PjxkYzp0aXRsZT5odHRwczovL3dpa2kub3BlbnN0cmVldG1hcC5vcmcvd2lraS9Vc2VyOk1vcmVzYnk8L2RjOnRpdGxlPjwvY2M6QWdlbnQ+PC9kYzpjcmVhdG9yPjwvY2M6V29yaz48Y2M6TGljZW5zZSByZGY6YWJvdXQ9Imh0dHA6Ly9jcmVhdGl2ZWNvbW1vbnMub3JnL2xpY2Vuc2VzL2J5LzMuMC8iPjxjYzpwZXJtaXRzIHJkZjpyZXNvdXJjZT0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjUmVwcm9kdWN0aW9uIi8+PGNjOnBlcm1pdHMgcmRmOnJlc291cmNlPSJodHRwOi8vY3JlYXRpdmVjb21tb25zLm9yZy9ucyNEaXN0cmlidXRpb24iLz48Y2M6cmVxdWlyZXMgcmRmOnJlc291cmNlPSJodHRwOi8vY3JlYXRpdmVjb21tb25zLm9yZy9ucyNOb3RpY2UiLz48Y2M6cmVxdWlyZXMgcmRmOnJlc291cmNlPSJodHRwOi8vY3JlYXRpdmVjb21tb25zLm9yZy9ucyNBdHRyaWJ1dGlvbiIvPjxjYzpwZXJtaXRzIHJkZjpyZXNvdXJjZT0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjRGVyaXZhdGl2ZVdvcmtzIi8+PGNjOnJlcXVpcmVzIHJkZjpyZXNvdXJjZT0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjU2hhcmVBbGlrZSIvPjwvY2M6TGljZW5zZT48L3JkZjpSREY+PC9tZXRhZGF0YT48Zz48cmVjdCB3aWR0aD0iMjQyIiBoZWlnaHQ9IjI0MiIgc3Ryb2tlPSJub25lIiBmaWxsPSJ3aGl0ZSIgcnk9IjMyIiB4PSI3IiB5PSI3Ii8+PGc+PHBhdGggZD0iTSAwNjggMDY4IEwgMTk2IDA2MiIgc3Ryb2tlLXdpZHRoPSIxNiIgc3Ryb2tlPSIjY2NjIi8+PHBhdGggZD0iTSAwNjggMDY4IEwgMTk2IDE0MiIgc3Ryb2tlLXdpZHRoPSIxNiIgc3Ryb2tlPSIjY2NjIi8+PHBhdGggZD0iTSAwNjggMDY4IEwgMDYyIDE5NiIgc3Ryb2tlLXdpZHRoPSIxNiIgc3Ryb2tlPSIjY2NjIi8+PGNpcmNsZSBjeD0iMTk2IiBjeT0iMDYyIiByPSIwMjQiIGZpbGw9ImJsYWNrIi8+PGNpcmNsZSBjeD0iMTk2IiBjeT0iMTQyIiByPSIwMjQiIGZpbGw9ImJsYWNrIi8+PGNpcmNsZSBjeD0iMDYyIiBjeT0iMTk2IiByPSIwMjQiIGZpbGw9ImJsYWNrIi8+PC9nPjxnPjxwYXRoIGQ9Ik0gMDY4IDA2OCBMIDE0MiAxOTYiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZT0iI2NjYyIvPjxjaXJjbGUgY3g9IjE0MiIgY3k9IjE5NiIgcj0iMDI0IiBmaWxsPSJibGFjayIvPjxjaXJjbGUgY3g9IjA3MiIgY3k9IjA3MiIgcj0iMDMyIiBmaWxsPSIjYmVlNmJlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjgiLz48L2c+PHJlY3Qgd2lkdGg9IjI0MiIgaGVpZ2h0PSIyNDIiIHN0cm9rZT0iYmxhY2siIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMTIiIHJ5PSIzMiIgeD0iNyIgeT0iNyIvPjwvZz48L3N2Zz4K',
-  },
 }
 
 function naturalSort(a, b) {
@@ -356,6 +352,10 @@ function viewSearchResultsOnMap(bounds) {
 
 // All presets are based on OpenStreetMap data, which is always credited
 const backgroundPresets = {
+  builtin: {
+    type: 'builtin',
+    url: null,
+  },
   osm: {
     type: 'raster',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -369,18 +369,16 @@ const backgroundPresets = {
 
 function findBackgroundPreset(type, url) {
   return Object.entries(backgroundPresets)
-    .find(([_, preset]) => preset.type === type && preset.url === url);
+    .find(([_, preset]) => preset.type === type && (type === 'builtin' || preset.url === url));
 }
 
 function syncBackgroundPresetSelect(type, url) {
   backgroundPresetSelect.value = findBackgroundPreset(type, url)?.[0] ?? 'custom';
+  syncBackgroundCustomFields();
 }
 
 function updateBackgroundAttribution() {
-  const attribution = findBackgroundPreset(
-    setting('backgroundType'),
-    setting('backgroundUrl'),
-  )?.[1].attribution;
+  const attribution = findBackgroundPreset(setting('backgroundType'), setting('backgroundUrl'))?.[1].attribution;
 
   attributionCaptionControl.setBackgroundAttribution(attribution?.text);
   aboutBackgroundCredit.classList.toggle('d-none', !attribution);
@@ -392,11 +390,30 @@ const setting = name => configuration[name] ?? defaultConfiguration[name];
 
 const formatPercentage = value => `${Math.round(value * 100)}%`;
 
+// The tile type and URL only matter for a custom background map
+function syncBackgroundCustomFields() {
+  backgroundCustomFields.hidden = backgroundPresetSelect.value !== 'custom';
+}
+
+// The built-in background map is designed to sit behind the railway lines, any other map is toned down by default
+function backgroundAppearance() {
+  const builtin = setting('backgroundType') === 'builtin';
+  return {
+    saturation: configuration.backgroundSaturation ?? (builtin ? 1.0 : 0.0),
+    opacity: configuration.backgroundOpacity ?? (builtin ? 1.0 : 0.35),
+  };
+}
+
+function syncBackgroundAppearanceControls() {
+  const { saturation, opacity } = backgroundAppearance();
+  backgroundSaturationControl.value = saturation;
+  backgroundSaturationValue.textContent = formatPercentage(saturation);
+  backgroundOpacityControl.value = opacity;
+  backgroundOpacityValue.textContent = formatPercentage(opacity);
+}
+
 function syncConfigurationControls() {
-  backgroundSaturationControl.value = setting('backgroundSaturation');
-  backgroundSaturationValue.textContent = formatPercentage(setting('backgroundSaturation'));
-  backgroundOpacityControl.value = setting('backgroundOpacity');
-  backgroundOpacityValue.textContent = formatPercentage(setting('backgroundOpacity'));
+  syncBackgroundAppearanceControls();
   backgroundUrlControl.value = setting('backgroundUrl');
   syncBackgroundPresetSelect(setting('backgroundType'), setting('backgroundUrl'));
 
@@ -405,7 +422,7 @@ function syncConfigurationControls() {
   diagnosticsEnabledControl.checked = setting('diagnostics');
 
   const radios = configurationForm.elements;
-  radios['backgroundType'].value = setting('backgroundType');
+  radios['backgroundType'].value = setting('backgroundType') === 'vector' ? 'vector' : 'raster';
   radios['theme'].value = setting('theme');
   radios['future-infrastructure'].value = setting('futureInfrastructure');
   radios['historical-infrastructure'].value = setting('historicalInfrastructure');
@@ -682,8 +699,8 @@ const globalMaxZoom = 20;
 
 const knownStyles = {
   standard: {
-    name: 'Infrastructure',
-    description: 'Track usage, stations, platforms, switches & POIs',
+    name: 'Rail network',
+    description: 'Main lines, branch lines, trams, yards & stations',
     style: {
       tracks: 'usage',
       stations: 'station',
@@ -1306,7 +1323,9 @@ function clamp(value, min, max) {
 }
 
 function buildBackgroundMapStyle() {
-  if ((configuration.backgroundType ?? defaultConfiguration.backgroundType) === 'raster') {
+  if (setting('backgroundType') === 'builtin') {
+    return basemapStyle(selectedTheme, configuredLanguage(), !stationLabelsVisible);
+  } else if (setting('backgroundType') === 'raster') {
     return {
       name: 'Background map',
       version: 8,
@@ -1321,20 +1340,36 @@ function buildBackgroundMapStyle() {
         background_map: {
           type: 'raster',
           tiles: [
-            configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl,
+            setting('backgroundUrl'),
           ],
           tileSize: 256,
         },
       },
     };
   } else {
-    return configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl;
+    return setting('backgroundUrl');
   }
 }
 
 function updateBackgroundMapStyle() {
   backgroundMap.setStyle(buildBackgroundMapStyle());
   updateBackgroundAttribution();
+}
+
+// The built-in background map has its own colors per theme, and labels in the configured language
+function refreshBuiltinBackgroundMap() {
+  if (setting('backgroundType') === 'builtin') {
+    updateBackgroundMapStyle();
+  }
+}
+
+function syncBackgroundPlaceLabels() {
+  stationLabelsVisible = styleControl.getCurrentStyle().stations !== 'none';
+  if (setting('backgroundType') === 'builtin') {
+    basemapPlaceLayers
+      .filter(id => backgroundMap.getLayer(id))
+      .forEach(id => backgroundMap.setLayoutProperty(id, 'visibility', stationLabelsVisible ? 'none' : 'visible'));
+  }
 }
 
 function onBackgroundSaturationInput(rawValue) {
@@ -1358,20 +1393,28 @@ function onBackgroundDarkInvertChange(enabled) {
 
 function onBackgroundPresetChange(presetKey) {
   const preset = backgroundPresets[presetKey];
+  syncBackgroundCustomFields();
   if (!preset) {
     backgroundUrlControl.focus();
     return;
   }
   updateConfiguration('backgroundType', preset.type);
-  updateConfiguration('backgroundUrl', preset.url);
+  if (preset.url) {
+    updateConfiguration('backgroundUrl', preset.url);
+    backgroundUrlControl.value = preset.url;
+  }
+  // The built-in map has no tile type, the choice for a custom map stays as it is
   configurationForm.elements['backgroundType'].value = preset.type;
-  backgroundUrlControl.value = preset.url;
+  syncBackgroundAppearanceControls();
+  updateBackgroundMapContainer();
   updateBackgroundMapStyle();
 }
 
 function onBackgroundTypeChange(type) {
   updateConfiguration('backgroundType', type);
   syncBackgroundPresetSelect(type, backgroundUrlControl.value);
+  syncBackgroundAppearanceControls();
+  updateBackgroundMapContainer();
   updateBackgroundMapStyle();
 }
 
@@ -1381,7 +1424,10 @@ function onBackgroundUrlChange(url) {
     return;
   }
   updateConfiguration('backgroundUrl', trimmed);
+  updateConfiguration('backgroundType', configurationForm.elements['backgroundType'].value);
   syncBackgroundPresetSelect(setting('backgroundType'), trimmed);
+  syncBackgroundAppearanceControls();
+  updateBackgroundMapContainer();
   updateBackgroundMapStyle();
 }
 
@@ -1405,17 +1451,20 @@ function onStationLabelChange(stationlabel) {
 function disableLocalization() {
   updateConfiguration('localization', 'disabled');
   languageControl.selectLanguage(configuredLanguage());
+  refreshBuiltinBackgroundMap();
 }
 
 function automaticLocalization() {
   updateConfiguration('localization', 'automatic');
   languageControl.selectLanguage(configuredLanguage());
+  refreshBuiltinBackgroundMap();
 }
 
 function customLocalization(language) {
   updateConfiguration('localization', 'custom');
   updateConfiguration('localizationCustomLanguage', language);
   languageControl.selectLanguage(configuredLanguage());
+  refreshBuiltinBackgroundMap();
 }
 
 function onDiagnosticsChange(diagnostics) {
@@ -1449,12 +1498,16 @@ function onThemeChange(theme) {
 function updateTheme() {
   const resolvedTheme = resolveTheme(configuration.theme ?? defaultConfiguration.theme);
 
+  const themeChanged = selectedTheme !== resolvedTheme;
   selectedTheme = resolvedTheme;
 
   document.documentElement.setAttribute('data-bs-theme', resolvedTheme);
-  themeColorMeta.setAttribute('content', resolvedTheme === 'dark' ? '#1c2026' : '#ffffff');
+  themeColorMeta.setAttribute('content', resolvedTheme === 'dark' ? '#1b2433' : '#ffffff');
 
   updateBackgroundMapContainer();
+  if (themeChanged) {
+    refreshBuiltinBackgroundMap();
+  }
 
   updateGlobalMapState({ theme: resolvedTheme });
 
@@ -1496,9 +1549,10 @@ function onFutureInfrastructureChange(futureInfrastructure) {
 }
 
 function updateBackgroundMapContainer() {
-  const saturation = clamp(configuration.backgroundSaturation ?? defaultConfiguration.backgroundSaturation, 0.0, 1.0);
-  const opacity = clamp(configuration.backgroundOpacity ?? defaultConfiguration.backgroundOpacity, 0.0, 1.0);
-  const darkInvert = (configuration.backgroundDarkInvert ?? defaultConfiguration.backgroundDarkInvert) && selectedTheme === 'dark';
+  const appearance = backgroundAppearance();
+  const saturation = clamp(appearance.saturation, 0.0, 1.0);
+  const opacity = clamp(appearance.opacity, 0.0, 1.0);
+  const darkInvert = setting('backgroundType') !== 'builtin' && (configuration.backgroundDarkInvert ?? defaultConfiguration.backgroundDarkInvert) && selectedTheme === 'dark';
   const invertFilter = darkInvert ? 'invert(1) hue-rotate(180deg) ' : '';
   backgroundMapContainer.style.filter = `${invertFilter}saturate(${saturation}) opacity(${opacity})`;
 }
@@ -1761,18 +1815,16 @@ async function generateImage(maps, ids) {
 }
 
 const defaultConfiguration = {
-  backgroundSaturation: 0.0,
-  backgroundOpacity: 0.35,
   backgroundDarkInvert: false,
   backgroundHillShade: false,
-  backgroundType: 'raster',
+  backgroundType: 'builtin',
   backgroundUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   theme: 'system',
   historicalInfrastructure: 'openhistoricalmap',
   futureInfrastructure: 'construction-proposed',
   editor: 'id',
   view: {},
-  stationLowZoomLabel: 'label',
+  stationLowZoomLabel: 'name',
   localization: 'automatic',
   legendConfiguration: 'all',
   legendCountry: null,
@@ -1784,6 +1836,9 @@ configuration = migrateConfiguration(localStorage, configuration);
 let selectedTheme = resolveTheme(configuration.theme ?? defaultConfiguration.theme);
 
 let {style: selectedStyle, date: selectedDate} = determineParametersFromHash(window.location.hash)
+
+// The background map labels places only when the railway map does not label stations
+let stationLabelsVisible = (selectedStyle.stations ?? 'station') !== 'none';
 
 const initialHashView = determineZoomCenterFromHash(window.location.hash);
 const initialZoom = initialHashView.zoom ?? (configuration.view || defaultConfiguration.view)?.zoom ?? 0;
@@ -1932,6 +1987,7 @@ function addLanguageToSupportedSources(style, language) {
 }
 
 function onStyleChange() {
+  syncBackgroundPlaceLabels();
   legendControl.updateLegend()
   onPageParametersChange();
 }
@@ -1989,7 +2045,7 @@ class StyleControl {
     }
     const rect = triggerEl.getBoundingClientRect();
     const rightOffset = Math.max(10, window.innerWidth - rect.right);
-    menuEl.style.top = `${Math.round(rect.bottom + 6)}px`;
+    menuEl.style.top = `${Math.round(rect.bottom + 12)}px`;
     menuEl.style.right = `${Math.round(rightOffset)}px`;
     menuEl.style.left = 'auto';
   }
@@ -2096,7 +2152,7 @@ class StyleControl {
 
     const presetHeader = createDomElement('div', 'orm-popover-header', presetMenu);
     const presetHeaderTitle = createDomElement('span', undefined, presetHeader);
-    presetHeaderTitle.innerText = 'Map Presets';
+    presetHeaderTitle.innerText = 'Choose a map';
     const presetCloseBtn = createDomElement('button', 'btn-close orm-popover-close', presetHeader);
     presetCloseBtn.type = 'button';
     presetCloseBtn.setAttribute('aria-label', 'Close map presets');
@@ -2181,14 +2237,14 @@ class StyleControl {
 
     const layersHeader = createDomElement('div', 'orm-popover-header', layersPanel);
     const layersHeaderTitle = createDomElement('span', undefined, layersHeader);
-    layersHeaderTitle.innerText = 'Map Layers';
+    layersHeaderTitle.innerText = 'Layers on this map';
 
     const layersHeaderActions = createDomElement('div', 'orm-popover-header-actions', layersHeader);
 
     this._resetToDefaultBtn = createDomElement('button', 'orm-layer-bulk-btn', layersHeaderActions);
     this._resetToDefaultBtn.type = 'button';
     this._resetToDefaultBtn.innerText = 'Reset';
-    this._resetToDefaultBtn.title = 'Reset to Infrastructure preset';
+    this._resetToDefaultBtn.title = 'Reset to the Rail network map';
     this._resetToDefaultBtn.onclick = e => {
       e.stopPropagation();
       this.selectPreset('standard');
@@ -2216,8 +2272,14 @@ class StyleControl {
       rowBtn.setAttribute('aria-expanded', 'false');
       rowBtn.onclick = e => {
         e.stopPropagation();
-        const isExpanded = group.classList.toggle('expanded');
-        rowBtn.setAttribute('aria-expanded', String(isExpanded));
+        // Only one layer is open at a time, to keep the list of layers in view
+        const isExpanded = !group.classList.contains('expanded');
+        Object.values(this.layerGroups).forEach(it => {
+          const expanded = it === group && isExpanded;
+          it.classList.toggle('expanded', expanded);
+          it.querySelector('.orm-layer-row-btn').setAttribute('aria-expanded', String(expanded));
+        });
+        rowBtn.scrollIntoView({block: 'nearest'});
       };
 
       const iconEl = createDomElement('span', `orm-layer-icon icon-${key}`, rowBtn);
@@ -2819,12 +2881,18 @@ class SearchControl {
       }
     };
 
+    const brand = createDomElement('button', 'orm-brand', bar);
+    brand.type = 'button';
+    brand.title = 'About OpenRailwayMap';
+    brand.setAttribute('aria-label', 'About OpenRailwayMap');
+    brand.onclick = () => showAbout();
+
     const leadingIcon = createDomElement('span', 'orm-search-leading-icon', bar);
     leadingIcon.setAttribute('aria-hidden', 'true');
 
     this._input = createDomElement('input', 'orm-search-input', bar);
     this._input.type = 'search';
-    this._input.placeholder = 'Search stations, refs… (/)';
+    this._input.placeholder = 'Find a station or reference';
     this._input.setAttribute('aria-label', 'Search railway stations or references');
     this._input.autocomplete = 'off';
     this._input.onfocus = () => {
@@ -2867,12 +2935,11 @@ class SearchControl {
       this._input.focus();
     };
 
-    this._toggleBtn = createDomElement('button', 'orm-search-bar-btn', bar);
+    this._toggleBtn = createDomElement('button', 'orm-search-bar-btn orm-search-toggle', bar);
     this._toggleBtn.type = 'button';
     this._toggleBtn.title = 'Expand or collapse search panel';
     this._toggleBtn.setAttribute('aria-label', 'Expand or collapse search panel');
     this._toggleBtn.setAttribute('aria-expanded', 'false');
-    this._toggleBtn.innerText = '▾';
     this._toggleBtn.onclick = () => {
       if (this._container.classList.contains('expanded')) {
         this.collapse();
@@ -2994,7 +3061,6 @@ class SearchControl {
     this._clearBtn.classList.toggle('d-none', !hasContent);
     const expanded = this._container.classList.contains('expanded');
     this._toggleBtn.setAttribute('aria-expanded', String(expanded));
-    this._toggleBtn.innerText = expanded ? '▴' : '▾';
   }
 
   expand() {
@@ -3277,8 +3343,8 @@ class RouteControl {
         this._container.classList.add('d-none');
       }
 
-      document.querySelectorAll('.popup-list-row[data-route-id]').forEach(btn => {
-        const isSelected = Boolean(this.activeRouteId && btn.dataset.routeId === String(this.activeRouteId));
+      document.querySelectorAll('.popup-list-row[data-route-ids]').forEach(btn => {
+        const isSelected = JSON.parse(btn.dataset.routeIds).includes(String(this.activeRouteId));
         btn.classList.toggle('active-route', isSelected);
         btn.setAttribute('aria-pressed', String(isSelected));
       });
@@ -4272,6 +4338,104 @@ function describeRailwayTrack(properties, featureName, segment) {
   };
 }
 
+// Codes and links are for specialists. They are available on request, with a name that says what they are.
+const popupDetailProperties = ['references', 'owner', 'wikidata', 'wikimedia_commons', 'mapillary', 'wikipedia'];
+const referenceDescriptions = {
+  'Railway reference': 'Railway station code',
+  'Reference': 'Local reference',
+  'UIC': 'International station number (UIC)',
+  'IBNR': 'International timetable number (IBNR)',
+  'IFOPT': 'European stop ID (IFOPT)',
+  'IATA': 'Airport code (IATA)',
+};
+let popupDetailsOpen = false;
+
+// Domain and last part of an address, the complete address is rarely readable
+function shortenUrl(url) {
+  const {host, pathname} = new URL(url);
+  const parts = pathname.split('/').filter(it => it);
+  const lastPart = parts.at(-1);
+  return [
+    host.replace(/^www\./, ''),
+    ...(parts.length > 1 ? ['…'] : []),
+    ...(lastPart ? [lastPart.length > 40 ? `${lastPart.slice(0, 39)}…` : lastPart] : []),
+  ].join('/');
+}
+
+function appendTextWithLinks(element, text) {
+  // Punctuation after an address belongs to the sentence
+  text.split(/(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/).forEach(part => {
+    if (/^https?:\/\//.test(part) && URL.canParse(part)) {
+      const link = createDomElement('a', undefined, element);
+      link.href = part;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.title = part;
+      link.innerText = shortenUrl(part);
+    } else if (part) {
+      element.append(part);
+    }
+  });
+}
+
+function describeOperation({operator, network}) {
+  const names = value => [value].flat().filter(it => it).join(', ');
+  return [
+    names(operator) && `Operated by ${names(operator)}`,
+    names(network) && names(network) !== names(operator) && `${names(network)} network`,
+  ].filter(it => it).join(' · ');
+}
+
+// Routes are mapped per direction, for example "Tram 8: Zoo => Hardturm". Show the line and both of its directions once.
+function groupRoutes(routes, {routeIdProperty, colorProperty, labelProperty}) {
+  const groups = new Map();
+  routes.forEach(route => {
+    const id = String(route[routeIdProperty]);
+    const color = route[colorProperty] || null;
+    const label = String(route[labelProperty] || `Route ${id}`).replace(/\s*(=>|→)\s*/g, ' → ');
+    const [, line, path] = label.match(/^([^:→]{1,24}?)\s*:\s*(.+)$/) ?? [null, null, label];
+    const stops = path.split(' → ');
+    const key = it => JSON.stringify([line, it]);
+
+    const group = groups.get(key(stops));
+    const reverseGroup = groups.get(key(stops.toReversed()));
+    if (group) {
+      group.ids.push(id);
+    } else if (reverseGroup) {
+      reverseGroup.ids.push(id);
+      reverseGroup.path = reverseGroup.stops.join(' – ');
+    } else {
+      groups.set(key(stops), {ids: [id], line, color, stops, path, label});
+    }
+  });
+  return [...groups.values()]
+    .toSorted((a, b) => (a.line === null) - (b.line === null) || (a.line ?? a.path).localeCompare(b.line ?? b.path, undefined, {numeric: true}));
+}
+
+function readableTextColor(color) {
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color ?? '');
+  if (!match) {
+    return null;
+  }
+  const hex = match[1].length === 3 ? [...match[1]].map(it => it + it).join('') : match[1];
+  const [red, green, blue] = [0, 2, 4].map(it => parseInt(hex.slice(it, it + 2), 16));
+  return (red * 299 + green * 587 + blue * 114) / 1000 > 150 ? '#16233d' : '#ffffff';
+}
+
+function createIconButton(icon, label, parent, href) {
+  const button = createDomElement(href ? 'a' : 'button', `popup-icon-btn icon-${icon}`, parent);
+  if (href) {
+    button.href = href;
+    button.target = '_blank';
+    button.rel = 'noopener noreferrer';
+  } else {
+    button.type = 'button';
+  }
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  return button;
+}
+
 function popupContent(feature, abortController, switcherOptions) {
   const bounds = map.getBounds();
   const editor = configuration.editor ?? defaultConfiguration.editor;
@@ -4410,7 +4574,7 @@ function popupContent(feature, abortController, switcherOptions) {
     prevBtn.innerText = '‹';
     prevBtn.title = 'Previous overlapping feature';
     prevBtn.setAttribute('aria-label', 'Previous overlapping feature');
-    prevBtn.onclick = () => switcherOptions.onSelect((switcherOptions.index - 1 + switcherOptions.total) % switcherOptions.total);
+    prevBtn.onclick = () => switcherOptions.onTurn(-1);
 
     const counter = createDomElement('span', 'popup-switcher-count', switcher);
     counter.innerText = `${switcherOptions.index + 1}/${switcherOptions.total}`;
@@ -4421,7 +4585,7 @@ function popupContent(feature, abortController, switcherOptions) {
     nextBtn.innerText = '›';
     nextBtn.title = 'Next overlapping feature';
     nextBtn.setAttribute('aria-label', 'Next overlapping feature');
-    nextBtn.onclick = () => switcherOptions.onSelect((switcherOptions.index + 1) % switcherOptions.total);
+    nextBtn.onclick = () => switcherOptions.onTurn(1);
 
     return switcher;
   };
@@ -4469,13 +4633,16 @@ function popupContent(feature, abortController, switcherOptions) {
           ? formatRailwayType(properties.state)
           : null;
 
+        const isStation = propertiesFromView?.name === 'railway_text_stations';
         const track = propertiesFromView?.name === 'railway_line_view'
           ? describeRailwayTrack(properties, featureContent?.name, switcherOptions?.trackSegment)
           : null;
 
-        let primaryRefBadge = track?.badge ?? null;
+        const operation = isStation ? describeOperation(properties) : null;
         const propertyValues = Object.entries(featureCatalog.properties || {})
           .filter(([property]) => !track?.hidden.includes(property))
+          // Shown in the header
+          .filter(([property]) => !(isStation && ['station', 'state', 'operator', 'network'].includes(property)))
           .filter(([property]) => (properties[property] !== undefined && properties[property] !== null && properties[property] !== '' && properties[property] !== false))
           .map(([property, {name, format, link, paragraph, list, description}]) => {
             const trackSpec = track?.specs[property];
@@ -4509,16 +4676,6 @@ function popupContent(feature, abortController, switcherOptions) {
             };
           });
 
-        // Promote a single short primary railway reference (e.g. ZHDB) to the title badge
-        const refsEntry = propertyValues.find(it => it.property === 'references');
-        if (refsEntry && Array.isArray(refsEntry.body)) {
-          const primaryIdx = refsEntry.body.findIndex(([k, v]) => k && /reference/i.test(k) && v && String(v).length <= 10);
-          if (primaryIdx !== -1) {
-            primaryRefBadge = refsEntry.body[primaryIdx][1];
-            refsEntry.body = refsEntry.body.filter((_, i) => i !== primaryIdx);
-          }
-        }
-
         const osmFeatures = determineOsmFeatures(properties, featureContent);
 
         popupContainer.replaceChildren();
@@ -4534,7 +4691,9 @@ function popupContent(feature, abortController, switcherOptions) {
         if (primaryLabelText && featureDescription) {
           eyebrowParts.push(track?.category || featureDescription);
         }
-        if (stationSubtype) {
+        if (stationSubtype && eyebrowParts[0] === 'Station') {
+          eyebrowParts[0] = `${stationSubtype} station`;
+        } else if (stationSubtype && !eyebrowParts[0]?.toLowerCase().includes(stationSubtype.toLowerCase())) {
           eyebrowParts.push(stationSubtype);
         }
         if (eyebrowParts.length > 0) {
@@ -4563,10 +4722,13 @@ function popupContent(feature, abortController, switcherOptions) {
         }
         titleSpan.innerText = primaryLabelText || featureDescription || 'Railway feature';
 
-        if (primaryRefBadge) {
+        if (track?.badge) {
           const refBadge = createDomElement('span', 'popup-title-ref', titleRow);
-          refBadge.innerText = primaryRefBadge;
-          refBadge.title = track ? 'Line number' : 'Railway reference';
+          refBadge.innerText = track.badge;
+          refBadge.title = 'Line number';
+        }
+        if (operation) {
+          createDomElement('div', 'popup-subtitle', stickyHeader).innerText = operation;
         }
 
         // 2. Scrollable Body (Photo, 2-Column Specs, Paragraphs, Routes/Diagnostics)
@@ -4671,7 +4833,7 @@ function popupContent(feature, abortController, switcherOptions) {
             const isMapEntries = nonEmptyPairs.every(([k]) => Boolean(k));
             if (isMapEntries) {
               nonEmptyPairs.forEach(([k, v]) => {
-                const cleanLabel = String(k).replace(/^Railway reference$/i, 'Ref');
+                const cleanLabel = referenceDescriptions[k] ?? String(k);
                 specItems.push({
                   property,
                   label: cleanLabel,
@@ -4679,7 +4841,7 @@ function popupContent(feature, abortController, switcherOptions) {
                   link: null,
                   rawValue: v,
                   tooltip,
-                  mono: property === 'references' || /^(uic|ref|code)/i.test(cleanLabel),
+                  mono: property === 'references',
                 });
               });
             } else {
@@ -4696,14 +4858,26 @@ function popupContent(feature, abortController, switcherOptions) {
             }
           });
 
-        if (specItems.length > 0) {
-          const specGrid = createDomElement('dl', 'popup-spec-grid', scrollBody);
-          const popupChipNote = createDomElement('div', 'popup-tooltip-note d-none', scrollBody);
+        const detailItems = specItems.filter(({property}) => popupDetailProperties.includes(property));
+        const mainItems = specItems.filter(it => !detailItems.includes(it));
+
+        // Show for example a shelter, bench and lighting together, instead of a "Yes" for each of them
+        const presentItems = mainItems.filter(({text, tooltip}) => text === 'Yes' && !tooltip);
+        if (presentItems.length > 1) {
+          mainItems.splice(0, mainItems.length, ...mainItems.filter(it => !presentItems.includes(it)), {
+            label: 'Features',
+            text: presentItems.map(({label}) => label).join(', '),
+          });
+        }
+
+        const renderSpecItems = (items, container) => {
+          const specGrid = createDomElement('dl', 'popup-spec-grid', container);
+          const popupChipNote = createDomElement('div', 'popup-tooltip-note d-none', container);
           popupChipNote.setAttribute('role', 'note');
           let activeTooltipBtn = null;
 
-          specItems.forEach(({label, text, link, rawValue, tooltip, mono}) => {
-            const isWide = text.length > 22 || Boolean(tooltip);
+          items.forEach(({label, text, link, rawValue, tooltip, mono}) => {
+            const isWide = text.length > 20 || label.length > 24;
             const cell = createDomElement('div', `popup-spec-cell${isWide ? ' popup-spec-wide' : ''}`, specGrid);
             if (tooltip) {
               cell.title = tooltip;
@@ -4761,6 +4935,10 @@ function popupContent(feature, abortController, switcherOptions) {
               dd.innerText = text;
             }
           });
+        };
+
+        if (mainItems.length > 0) {
+          renderSpecItems(mainItems, scrollBody);
         }
 
         // Paragraph properties
@@ -4789,11 +4967,37 @@ function popupContent(feature, abortController, switcherOptions) {
                     popupValueKey.innerText = `${key} `;
                   }
                   const popupValueBody = createDomElement('span', undefined, popupParagraph);
-                  popupValueBody.innerText = value;
+                  appendTextWithLinks(popupValueBody, String(value));
                 }
               });
             });
         }
+
+        const renderRoutes = (routes, container) => routes.forEach(({ids, line, color, path, label}, index) => {
+          const row = createDomElement('button', 'popup-list-row', createDomElement('li', undefined, container));
+          row.type = 'button';
+          row.dataset.routeIds = JSON.stringify(ids);
+          row.title = `Highlight on map: ${label}`;
+          const isActive = () => ids.includes(String(routeControl.activeRouteId));
+          row.classList.toggle('active-route', isActive());
+          row.setAttribute('aria-pressed', String(isActive()));
+          row.onclick = () => {
+            if (isActive()) {
+              routeControl.clearRoute();
+            } else {
+              routeControl.showRoute(ids[0], label);
+            }
+          };
+
+          const lineEl = createDomElement('span', `popup-route-line${line ? '' : ' unnamed'}${line && line === routes[index - 1]?.line ? ' repeated' : ''}`, row);
+          lineEl.innerText = line ?? '';
+          const textColor = readableTextColor(color);
+          if (textColor) {
+            lineEl.style.backgroundColor = color;
+            lineEl.style.color = textColor;
+          }
+          createDomElement('span', 'popup-route-path', row).innerText = path;
+        });
 
         // List properties (e.g., Routes, Diagnostics)
         if (propertyValues.some(it => it.list)) {
@@ -4804,22 +5008,24 @@ function popupContent(feature, abortController, switcherOptions) {
               const headerRow = createDomElement('div', 'popup-list-header-row', section);
               const popupListHeader = createDomElement('span', 'popup-list-header', headerRow);
               popupListHeader.innerText = title;
+
+              const popupList = createDomElement('ul', 'popup-content-list', section);
+              if (list.routeIdProperty) {
+                renderRoutes(groupRoutes(value, list), popupList);
+                return;
+              }
+
               const countPill = createDomElement('span', 'popup-list-count', headerRow);
               countPill.innerText = String(value.length);
 
-              const popupList = createDomElement('ul', 'popup-content-list', section);
               value.forEach(group => {
                 const color = list.colorProperty && group[list.colorProperty];
                 const label = typeof group[list.labelProperty] === 'string'
                   ? group[list.labelProperty].replace(/\s*=>\s*/g, ' → ')
                   : group[list.labelProperty];
                 const description = list.descriptionProperty && group[list.descriptionProperty];
-                const routeId = list.routeIdProperty && group[list.routeIdProperty];
-
-                const popupListItem = createDomElement('li', undefined, popupList);
-                const isInteractiveRow = Boolean(routeId || description);
                 const rowEl = createDomElement(
-                  isInteractiveRow ? 'button' : 'div',
+                  description ? 'button' : 'div',
                   `popup-list-row${description ? ' link-description' : ''}`,
                   popupListItem
                 );
@@ -4830,21 +5036,7 @@ function popupContent(feature, abortController, switcherOptions) {
                   descriptionPanel.innerText = description;
                 }
 
-                if (routeId) {
-                  rowEl.type = 'button';
-                  rowEl.dataset.routeId = String(routeId);
-                  const isActiveRoute = String(routeControl.activeRouteId) === String(routeId);
-                  rowEl.classList.toggle('active-route', isActiveRoute);
-                  rowEl.setAttribute('aria-pressed', String(isActiveRoute));
-                  rowEl.title = `Highlight route on map: ${label || routeId}`;
-                  rowEl.onclick = () => {
-                    if (String(routeControl.activeRouteId) === String(routeId)) {
-                      routeControl.clearRoute();
-                    } else {
-                      routeControl.showRoute(routeId, label);
-                    }
-                  };
-                } else if (description) {
+                if (description) {
                   rowEl.type = 'button';
                   rowEl.title = description;
                   rowEl.setAttribute('aria-expanded', 'false');
@@ -4855,9 +5047,9 @@ function popupContent(feature, abortController, switcherOptions) {
                   };
                 }
 
-                if (color || routeId) {
+                if (color) {
                   const itemColor = createDomElement('span', 'color-marker', rowEl);
-                  itemColor.style.backgroundColor = color || 'var(--bs-secondary-color)';
+                  itemColor.style.backgroundColor = color;
                 }
                 if (label) {
                   const itemLabel = createDomElement('span', 'item-label', rowEl);
@@ -4867,64 +5059,70 @@ function popupContent(feature, abortController, switcherOptions) {
                   const descriptionIcon = createDomElement('span', 'item-tooltip', rowEl);
                   descriptionIcon.setAttribute('aria-hidden', 'true');
                 }
-                if (routeId) {
-                  const chevron = createDomElement('span', 'popup-route-chevron', rowEl);
-                  chevron.innerText = '›';
-                  chevron.setAttribute('aria-hidden', 'true');
-                }
               });
             });
         }
 
-        // 3. Sticky Compact OSM Footer
-        if (osmFeatures.length > 0) {
-          const footer = createDomElement('div', 'popup-osm-footer', popupContainer);
-          osmFeatures.forEach(({id, type}) => {
-            const row = createDomElement('div', 'popup-osm-row', footer);
+        // 3. Footer: codes and links on request, and the actions
+        const createOsmActions = ({id, type}, container) => {
+          const link = template => template.replace('{osm_type}', type).replace('{osm_id}', id).replace('{date}', String(selectedDate));
+          const site = featureCatalog.featureLinks.view.includes('openstreetmap') ? 'OpenStreetMap' : 'OpenHistoricalMap';
+          createIconButton('view', `View on ${site}`, container, link(featureCatalog.featureLinks.view));
+          if (editor === 'josm') {
+            createIconButton('edit', 'Edit in JOSM', container)
+              .onclick = () => openJOSM(`http://localhost:8111/load_and_zoom?left=${bounds.getWest()}&right=${bounds.getEast()}&top=${bounds.getNorth()}&bottom=${bounds.getSouth()}`, type, id);
+          } else {
+            createIconButton('edit', `Edit on ${site}`, container, link(featureCatalog.featureLinks.edit));
+          }
+        };
 
+        if (detailItems.length > 0 || osmFeatures.length > 0) {
+          const details = createDomElement('div', 'popup-details', scrollBody);
+          details.id = 'popup-details';
+          if (detailItems.length > 0) {
+            renderSpecItems(detailItems, details);
+          }
+          osmFeatures.forEach(osmFeature => {
+            const {id, type} = osmFeature;
+            const row = createDomElement('div', 'popup-osm-row', details);
             const osmIdBtn = createDomElement('button', 'popup-osm-id', row);
             osmIdBtn.type = 'button';
-            osmIdBtn.title = `Copy OSM ${type} ID (${id})`;
-            osmIdBtn.setAttribute('aria-label', `Copy OSM ${type} ID ${id}`);
+            osmIdBtn.title = `Copy the ID of this ${type}`;
+            osmIdBtn.innerText = `${formatRailwayType(type)} ${id}`;
             osmIdBtn.onclick = () => {
-              if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(`${type}/${id}`)
-                  .then(() => showToast(`Copied ${type}/${id}`))
-                  .catch(() => {});
-              }
+              navigator.clipboard?.writeText(`${type}/${id}`)
+                .then(() => showToast(`Copied ${type}/${id}`))
+                .catch(() => {});
             };
-
-            const osmTypeContent = createDomElement('img', 'osm-type-icon', osmIdBtn);
-            osmTypeContent.src = icons.osm[type];
-            osmTypeContent.alt = type;
-
-            const osmIdContent = createDomElement('span', undefined, osmIdBtn);
-            osmIdContent.innerText = id;
-
-            const actions = createDomElement('div', 'popup-osm-actions', row);
-
-            const osmIdLink = createDomElement('a', 'btn btn-outline-secondary btn-sm', actions);
-            osmIdLink.title = 'View on OpenStreetMap';
-            osmIdLink.href = featureCatalog.featureLinks.view.replace('{osm_type}', type).replace('{osm_id}', id).replace('{date}', String(selectedDate));
-            osmIdLink.target = '_blank';
-            osmIdLink.rel = 'noopener noreferrer';
-            osmIdLink.innerText = 'View';
-
-            if (editor === 'josm') {
-              const editButton = createDomElement('button', 'btn btn-outline-primary btn-sm', actions);
-              editButton.type = 'button';
-              editButton.title = 'Edit in JOSM';
-              editButton.onclick = () => openJOSM(`http://localhost:8111/load_and_zoom?left=${bounds.getWest()}&right=${bounds.getEast()}&top=${bounds.getNorth()}&bottom=${bounds.getSouth()}`, type, id);
-              editButton.innerText = 'Edit';
-            } else {
-              const editButton = createDomElement('a', 'btn btn-outline-primary btn-sm', actions);
-              editButton.title = 'Edit in browser';
-              editButton.href = featureCatalog.featureLinks.edit.replace('{osm_type}', type).replace('{osm_id}', id).replace('{date}', String(selectedDate));
-              editButton.target = '_blank';
-              editButton.rel = 'noopener noreferrer';
-              editButton.innerText = 'Edit';
+            if (osmFeatures.length > 1) {
+              createOsmActions(osmFeature, createDomElement('div', 'popup-actions', row));
             }
           });
+
+          const footer = createDomElement('div', 'popup-footer', popupContainer);
+          const detailsBtn = createDomElement('button', 'popup-details-btn', footer);
+          detailsBtn.type = 'button';
+          detailsBtn.innerText = 'Details';
+          detailsBtn.setAttribute('aria-controls', details.id);
+          const actions = createDomElement('div', 'popup-actions', footer);
+          if (osmFeatures.length > 0) {
+            createOsmActions(osmFeatures[0], actions);
+          }
+          const syncDetails = () => {
+            details.hidden = !popupDetailsOpen;
+            // The details have the actions for every feature
+            actions.hidden = popupDetailsOpen && osmFeatures.length > 1;
+            detailsBtn.setAttribute('aria-expanded', String(popupDetailsOpen));
+          };
+          detailsBtn.onclick = () => {
+            popupDetailsOpen = !popupDetailsOpen;
+            syncDetails();
+            if (popupDetailsOpen) {
+              details.scrollIntoView({block: 'nearest'});
+            }
+          };
+          syncDetails();
+
         }
       })
       .catch(err => {
@@ -5249,7 +5447,142 @@ function overlappingTracks(track, lngLat) {
   return zoom - map.getZoom() > 0.25 ? {count: distances.length + 1, zoom} : null;
 }
 
-function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
+// Shows the next (1) or previous (-1) page of the open popup, null if it has a single page
+let turnPopupPage = null;
+
+// Swipe sideways on a touch pad, or scroll sideways with a mouse, to turn the page of a popup.
+// The state outlives the popup, because every page is a new popup.
+(() => {
+  const turnDistance = 50;
+  const gesturePause = 150;
+  let lastTime = -Infinity;
+  let lastSpeed = 0;
+  let travel = 0;
+  let turnedAt = null;
+  let turnPosition = null;
+
+  map.getContainer().addEventListener('wheel', event => {
+    // Pinch gestures are reported with the control key
+    if (event.ctrlKey) {
+      return;
+    }
+    const unit = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 16;
+    // Browsers merge scroll events when they are busy, so the distance of one event says little about the speed
+    const elapsed = event.timeStamp - lastTime;
+    const speed = Math.abs(event.deltaX) * unit / Math.max(elapsed, 8);
+    const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+
+    const startsAgain = elapsed > gesturePause
+      // Another swipe while the previous one is still coasting
+      || (turnedAt !== null && event.timeStamp - turnedAt > 300 && speed > 0.8 && speed > lastSpeed * 2);
+    lastTime = event.timeStamp;
+    lastSpeed = startsAgain ? speed : (lastSpeed + speed) / 2;
+    if (startsAgain) {
+      travel = 0;
+      turnedAt = null;
+    }
+
+    // One swipe turns one page. The rest of it must not reach the map, the new popup can be in another place.
+    if (turnedAt !== null && Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    // The next page can open away from the pointer, keep turning pages until the pointer moves
+    const unmoved = popup && turnPosition
+      && Math.hypot(event.clientX - turnPosition.x, event.clientY - turnPosition.y) < 4;
+    if (!sideways || !(unmoved || event.target.closest?.('.maplibregl-popup'))) {
+      return;
+    }
+    // Browsers go back in the history on a sideways swipe
+    event.preventDefault();
+    travel += event.deltaX * unit;
+    if (turnPopupPage && Math.abs(travel) >= turnDistance) {
+      turnedAt = event.timeStamp;
+      turnPosition = {x: event.clientX, y: event.clientY};
+      turnPopupPage(Math.sign(travel));
+    }
+  }, { passive: false, capture: true });
+})();
+
+// Drag a popup sideways on a touch screen to turn its page
+function enablePopupSwipe(element, card) {
+  const dragStart = 8;
+  let start = null;
+  let dragging = false;
+
+  const stop = () => {
+    start = null;
+    dragging = false;
+    card.classList.remove('dragging');
+    card.style.removeProperty('transform');
+  };
+
+  element.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse') {
+      return;
+    }
+    stop();
+    if (event.isPrimary) {
+      start = {x: event.clientX, y: event.clientY, time: event.timeStamp};
+    }
+  });
+  element.addEventListener('pointermove', event => {
+    if (!start || !event.isPrimary) {
+      return;
+    }
+    const dx = event.clientX - start.x;
+    if (!dragging && Math.abs(dx) > dragStart && Math.abs(dx) > Math.abs(event.clientY - start.y)) {
+      dragging = true;
+      card.classList.add('dragging');
+    }
+    if (dragging) {
+      card.style.transform = `translateX(${dx}px)`;
+    }
+  });
+  element.addEventListener('pointerup', event => {
+    if (!start || !event.isPrimary) {
+      return;
+    }
+    const dx = event.clientX - start.x;
+    const speed = Math.abs(dx) / Math.max(event.timeStamp - start.time, 1);
+    const turn = dragging && (Math.abs(dx) > 70 || (Math.abs(dx) > 25 && speed > 0.3));
+    stop();
+    if (turn) {
+      turnPopupPage?.(dx < 0 ? 1 : -1);
+    }
+  });
+  // The browser takes over for vertical scrolling
+  element.addEventListener('pointercancel', stop);
+}
+
+// Where the open popup is, to show its next page in the same place without moving the map
+function popupPlacement(openedPopup) {
+  const element = openedPopup.getElement();
+  const box = element.querySelector('.maplibregl-popup-content');
+  const rect = box.getBoundingClientRect();
+  const bounds = mapContainer.getBoundingClientRect();
+  const anchor = [...element.classList]
+    .find(name => name.startsWith('maplibregl-popup-anchor-'))
+    ?.replace('maplibregl-popup-anchor-', '');
+
+  const roomAbove = rect.bottom - bounds.top - popupMargins().top;
+  const roomBelow = bounds.bottom - popupMargins().bottom - rect.top;
+  const room = anchor?.startsWith('top')
+    ? roomBelow
+    : anchor?.startsWith('bottom')
+      ? roomAbove
+      // Grows in both directions
+      : 2 * Math.min(roomAbove, roomBelow) - rect.height;
+
+  return {lngLat: openedPopup.getLngLat(), anchor, height: rect.height, maxHeight: Math.max(room, rect.height)};
+}
+
+// Space for the controls around the map
+const popupMargins = () => ({top: isMobileViewport() ? 108 : 66, bottom: 56});
+
+function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turned = null) {
   const feature = clickedFeatures[selectedIndex];
   if (!feature) {
     return;
@@ -5258,11 +5591,13 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
   const closest = ['LineString', 'MultiLineString'].includes(feature.geometry.type)
     ? closestScreenPoint(feature, map.project(clickLngLat))
     : null;
-  const coordinates = feature.geometry.type === 'Point'
-    ? feature.geometry.coordinates.slice()
-    : feature.geometry.type === 'LineString' && closest
-      ? map.unproject([closest.x, closest.y])
-      : clickLngLat;
+  const coordinates = turned
+    ? turned.lngLat
+    : feature.geometry.type === 'Point'
+      ? feature.geometry.coordinates.slice()
+      : feature.geometry.type === 'LineString' && closest
+        ? map.unproject([closest.x, closest.y])
+        : clickLngLat;
 
   const iconHeight = 20;
   const iconWidth = 10;
@@ -5283,6 +5618,13 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
 
   const overlapping = isRailwayTrack(feature) ? overlappingTracks(feature, clickLngLat) : null;
   const abortController = new AbortController();
+  const pageCount = clickedFeatures.length;
+  const turnPage = direction => openFeaturePopup(
+    clickedFeatures,
+    (selectedIndex + direction + pageCount) % pageCount,
+    clickLngLat,
+    {direction, ...popupPlacement(popup)},
+  );
   const content = popupContent(feature, abortController, {
     trackSegment: closest?.segment,
     overlapping: overlapping && {
@@ -5298,22 +5640,34 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
       },
     },
     index: selectedIndex,
-    total: clickedFeatures.length,
-    onSelect: nextIndex => openFeaturePopup(clickedFeatures, nextIndex, clickLngLat),
+    total: pageCount,
+    onTurn: turnPage,
   });
   if (!content) {
     return;
   }
 
   // There is no room for the popup next to the feature on small screens, always open it above or below
-  const anchor = !isMobileViewport()
-    ? undefined
-    : map.project(coordinates).y < mapContainer.clientHeight / 2 ? 'top' : 'bottom';
+  const anchor = turned
+    ? turned.anchor
+    : !isMobileViewport()
+      ? undefined
+      : map.project(coordinates).y < mapContainer.clientHeight / 2 ? 'top' : 'bottom';
   const openedPopup = new maplibregl.Popup({offset: popupOffsets, anchor})
     .setLngLat(coordinates)
     .setDOMContent(content)
     .addTo(map);
   popup = openedPopup;
+  if (pageCount > 1) {
+    turnPopupPage = turnPage;
+    enablePopupSwipe(openedPopup.getElement(), content);
+  }
+  if (turned) {
+    content.classList.add(turned.direction > 0 ? 'from-next' : 'from-previous');
+    content.style.setProperty('--popup-page-height', `${turned.height}px`);
+    const box = content.parentElement;
+    box.style.maxHeight = `${Math.min(turned.maxHeight, parseFloat(getComputedStyle(box).maxHeight) || Infinity)}px`;
+  }
   selectTrack(isRailwayTrack(feature) ? feature : null);
 
   // Keep the popup fully inside the visible viewport as async content & images load
@@ -5334,7 +5688,6 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
       const rect = openedPopup.getElement().getBoundingClientRect();
       const bounds = mapContainer.getBoundingClientRect();
       const target = map.project(openedPopup.getLngLat());
-      const mobile = isMobileViewport();
 
       // Move the popup and the feature it points at into view, next to the map buttons on the right. If both do not fit, the popup wins.
       const shiftIntoView = (popupStart, popupEnd, point, min, max) => {
@@ -5351,7 +5704,7 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
       };
 
       const dx = shiftIntoView(rect.left, rect.right, bounds.left + target.x, bounds.left + 14, bounds.right - 50);
-      const dy = shiftIntoView(rect.top, rect.bottom, bounds.top + target.y, bounds.top + (mobile ? 108 : 66), bounds.bottom - 56);
+      const dy = shiftIntoView(rect.top, rect.bottom, bounds.top + target.y, bounds.top + popupMargins().top, bounds.bottom - popupMargins().bottom);
 
       if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
         map.panBy([Math.round(dx), Math.round(dy)], { duration: 220 });
@@ -5361,11 +5714,15 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
 
   // The popup anchor is chosen from the popup size, which grows once the content has loaded.
   const contentResizeObserver = new ResizeObserver(ensurePopupInView);
-  contentResizeObserver.observe(content);
+  // Pages of one popup stay in the same place
+  if (!turned) {
+    contentResizeObserver.observe(content);
+  }
 
   openedPopup.on('close', () => {
     if (popup === openedPopup) {
       popup = null;
+      turnPopupPage = null;
     }
     if (panRafId !== null) {
       cancelAnimationFrame(panRafId);

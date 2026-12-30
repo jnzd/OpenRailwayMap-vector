@@ -170,3 +170,19 @@ HTTP 200
 
 GET {{base_url}}/font/NotoSans-Italic.ttf
 HTTP 200
+
+GET {{base_url}}/font/BarlowSemiCondensed-Regular.woff2
+HTTP 200
+
+GET {{base_url}}/font/BarlowSemiCondensed-Medium.woff2
+HTTP 200
+
+GET {{base_url}}/font/BarlowSemiCondensed-SemiBold.woff2
+HTTP 200
+
+GET {{base_url}}/font/BarlowSemiCondensed-MediumItalic.woff2
+HTTP 200
+
+# Base map
+GET {{base_url}}/js/basemap.js
+HTTP 200
