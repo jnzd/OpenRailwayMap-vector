@@ -387,16 +387,6 @@ const backgroundPresets = {
     type: 'raster',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   },
-  'carto-light': {
-    type: 'raster',
-    url: 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-    attribution: { text: '© CARTO', url: 'https://carto.com/attributions' },
-  },
-  'carto-dark': {
-    type: 'raster',
-    url: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-    attribution: { text: '© CARTO', url: 'https://carto.com/attributions' },
-  },
   opentopomap: {
     type: 'raster',
     url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
@@ -713,7 +703,12 @@ configurationBackdrop.onclick = event => {
   }
 };
 
-// Keyboard shortcuts: Escape closes overlays, / opens search, Tab traps focus inside open modals
+// Also true for selects, which jump to the option that starts with the typed letter
+function isTyping() {
+  return Boolean(document.activeElement?.matches('input:not([type=checkbox], [type=radio], [type=range]), textarea, select, [contenteditable]'));
+}
+
+// Keyboard shortcuts: Escape closes overlays, / opens search, F toggles fullscreen, Tab traps focus inside open modals
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Tab' && activeModalElement) {
     const focusables = getFocusableElements(activeModalElement);
@@ -732,6 +727,11 @@ document.addEventListener('keydown', (event) => {
   }
 
   if (event.key === 'Escape' && !(event.ctrlKey || event.altKey || event.shiftKey)) {
+    if (searchControl.hasFocus()) {
+      // Some browsers clear search fields on Escape
+      event.preventDefault();
+      document.activeElement.blur();
+    }
     closeAllOverlays();
     hideConfiguration();
     if (popup) {
@@ -741,17 +741,16 @@ document.addEventListener('keydown', (event) => {
     return;
   }
 
-  if (
-    event.key === '/' &&
-    !event.ctrlKey && !event.metaKey && !event.altKey &&
-    !activeModalElement &&
-    !(document.activeElement && (
-      ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) ||
-      document.activeElement.isContentEditable
-    ))
-  ) {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || activeModalElement || isTyping()) {
+    return;
+  }
+
+  if (event.key === '/') {
     event.preventDefault();
     showSearch();
+  } else if (event.key.toLowerCase() === 'f') {
+    event.preventDefault();
+    document.querySelector('.maplibregl-ctrl-fullscreen, .maplibregl-ctrl-shrink')?.click();
   }
 });
 
@@ -1908,6 +1907,10 @@ updateBackgroundMapContainer();
 
 const map = new maplibregl.Map({
   container: 'map',
+  locale: {
+    'FullscreenControl.Enter': 'Enter fullscreen (F)',
+    'FullscreenControl.Exit': 'Exit fullscreen (F)',
+  },
   hash: 'view',
   minZoom: globalMinZoom,
   maxZoom: globalMaxZoom,
@@ -3174,6 +3177,10 @@ class SearchControl {
     }
     this._updateBarButtons();
     syncSheetBackdrop();
+  }
+
+  hasFocus() {
+    return this._container.contains(document.activeElement);
   }
 
   focusSearch() {
@@ -5151,14 +5158,16 @@ map.on('rotate', () => onMapRotate(map.getBearing()));
 map.on('pitch', () => onMapPitch(map.getPitch()));
 map.setMissingStyleImageResolver(async ids => await generateImage([map, legendControl.legendMap], ids));
 
-// Keep low-zoom track underlay visible across the z=7 source boundary until high-zoom tiles finish loading
+// Keep low-zoom track underlay visible around the z=7 source boundary while high-zoom tiles are loading.
+// It is already shown a bit above the boundary, so that its tiles are there in time when zooming out quickly.
 let lowZoomTracksVisible = initialZoom < 7;
 function syncLowZoomTrackHandoff(allowHide = false) {
   const z = map.getZoom();
+  const highZoomTracksLoaded = map.style?._loaded && map.getSource('high') && map.isSourceLoaded('high');
   let wantLow = lowZoomTracksVisible;
-  if (z < 7) {
+  if (z < 7 || (z < 9 && !highZoomTracksLoaded)) {
     wantLow = true;
-  } else if (allowHide && lowZoomTracksVisible && map.isStyleLoaded() && map.getSource('high') && map.isSourceLoaded('high')) {
+  } else if (allowHide && lowZoomTracksVisible && highZoomTracksLoaded) {
     wantLow = false;
   }
   if (wantLow !== lowZoomTracksVisible) {

@@ -366,6 +366,17 @@ describe('home page', () => {
     cy.screenshot()
   })
 
+  it('search, close with Escape', () => {
+    cy.visit('/#view=9.88/52.5134/13.4024')
+
+    cy.get('.orm-search-input').type('berlin')
+    cy.contains('.orm-search-result-item', 'Berlin Hauptbahnhof').should('be.visible')
+    cy.get('.orm-search-input').type('{esc}')
+
+    cy.get('.orm-search-input').should('not.be.focused').and('have.value', 'berlin')
+    cy.get('.orm-search-panel').should('not.be.visible')
+  })
+
   it('search, show on map', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
