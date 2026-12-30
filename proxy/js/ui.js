@@ -4423,11 +4423,12 @@ function describeRailwayTrack(properties, featureName, segment) {
     ?? railwayTrackTypes.usage[properties.usage]
     ?? formatRailwayType(properties.service || properties.usage);
   const line = properties.ref ? `Line ${properties.ref}` : null;
+  const title = properties.name || line || trackType || `${featureName ?? 'Railway'} track`;
   const gauges = (Array.isArray(properties.gauges) ? properties.gauges : [properties.gauges]).filter(it => it);
 
   return {
-    category: [`${featureName ?? 'Railway'} track`, trackType].filter(it => it).join(' · '),
-    title: properties.name || line || trackType || `${featureName ?? 'Railway'} track`,
+    category: [`${featureName ?? 'Railway'} track`, trackType].filter(it => it && it !== title).join(' · '),
+    title,
     badge: properties.name ? line : null,
     // Shown in the header or combined into another field
     hidden: ['ref', 'usage', 'service', 'voltage', 'frequency'],
@@ -4704,7 +4705,7 @@ function popupContent(feature, abortController, switcherOptions) {
 
         const eyebrowParts = [];
         if (primaryLabelText && featureDescription) {
-          eyebrowParts.push(track?.category ?? featureDescription);
+          eyebrowParts.push(track?.category || featureDescription);
         }
         if (stationSubtype) {
           eyebrowParts.push(stationSubtype);
@@ -4748,7 +4749,7 @@ function popupContent(feature, abortController, switcherOptions) {
           const {count, onZoomIn} = switcherOptions.overlapping;
           const hint = createDomElement('div', 'popup-overlap-hint', scrollBody);
           const hintText = createDomElement('span', undefined, hint);
-          hintText.innerText = `${count} parallel tracks overlap here`;
+          hintText.innerText = `${count} tracks overlap here`;
           const zoomButton = createDomElement('button', 'btn btn-outline-secondary btn-sm', hint);
           zoomButton.type = 'button';
           zoomButton.innerText = 'Zoom in';
@@ -5445,14 +5446,28 @@ function closestScreenPoint(feature, point) {
   return closest;
 }
 
-// Parallel tracks that are drawn (almost) on top of each other at the current zoom level
-function overlappingTracks(track, clickedFeatures, lngLat) {
+// Tracks that are drawn (almost) on top of each other at the current zoom level
+function overlappingTracks(track, lngLat) {
+  const maxDistance = 5;
   const point = closestScreenPoint(track, map.project(lngLat));
+  if (!point) {
+    return null;
+  }
+
+  // Also find tracks that were just missed by the click. A track is rendered in several layers and tiles.
+  const trackDistances = new Map();
+  map.queryRenderedFeatures([
+    [point.x - maxDistance, point.y - maxDistance],
+    [point.x + maxDistance, point.y + maxDistance],
+  ])
+    .filter(other => isRailwayTrack(other) && other.id !== track.id)
+    .forEach(other => {
+      const distance = closestScreenPoint(other, point)?.distance ?? Infinity;
+      trackDistances.set(other.id, Math.min(distance, trackDistances.get(other.id) ?? Infinity));
+    });
   // Consecutive pieces of one track touch each other, zooming in does not separate those
-  const distances = clickedFeatures
-    .filter(other => other !== track && isRailwayTrack(other))
-    .map(other => closestScreenPoint(other, point)?.distance)
-    .filter(distance => distance > 0.2 && distance < 5);
+  const distances = [...trackDistances.values()]
+    .filter(distance => distance > 0.2 && distance < maxDistance);
   if (distances.length === 0) {
     return null;
   }
@@ -5491,7 +5506,7 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
     popup.remove();
   }
 
-  const overlapping = isRailwayTrack(feature) ? overlappingTracks(feature, clickedFeatures, clickLngLat) : null;
+  const overlapping = isRailwayTrack(feature) ? overlappingTracks(feature, clickLngLat) : null;
   const abortController = new AbortController();
   const content = popupContent(feature, abortController, {
     trackSegment: isRailwayTrack(feature) ? closestScreenPoint(feature, map.project(clickLngLat))?.segment : null,
@@ -5550,7 +5565,7 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
       const target = map.project(openedPopup.getLngLat());
       const mobile = isMobileViewport();
 
-      // Move the popup and the feature it points at into view. If both do not fit, the popup wins.
+      // Move the popup and the feature it points at into view, next to the map buttons on the right. If both do not fit, the popup wins.
       const shiftIntoView = (popupStart, popupEnd, point, min, max) => {
         const start = Math.min(popupStart, point - 14);
         const end = Math.max(popupEnd, point + 14);
@@ -5564,7 +5579,7 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
         return shift;
       };
 
-      const dx = shiftIntoView(rect.left, rect.right, bounds.left + target.x, bounds.left + 14, bounds.right - (mobile ? 50 : 16));
+      const dx = shiftIntoView(rect.left, rect.right, bounds.left + target.x, bounds.left + 14, bounds.right - 50);
       const dy = shiftIntoView(rect.top, rect.bottom, bounds.top + target.y, bounds.top + (mobile ? 108 : 66), bounds.bottom - 56);
 
       if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {

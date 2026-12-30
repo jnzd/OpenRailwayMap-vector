@@ -260,6 +260,10 @@ body {
 }
 
 /* Bootstrap's grey is too dark on dark surfaces (3.3:1) */
+[data-bs-theme="dark"] .btn-outline-primary {
+  --bs-btn-color: var(--bs-link-color);
+}
+
 [data-bs-theme="dark"] .btn-outline-secondary {
   --bs-btn-color: var(--bs-body-color);
   --bs-btn-border-color: rgba(255, 255, 255, 0.28);
