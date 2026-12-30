@@ -2157,7 +2157,7 @@ class StyleControl {
     }
     const rect = triggerEl.getBoundingClientRect();
     const rightOffset = Math.max(10, window.innerWidth - rect.right);
-    menuEl.style.top = `${Math.round(rect.bottom + 6)}px`;
+    menuEl.style.top = `${Math.round(rect.bottom + 12)}px`;
     menuEl.style.right = `${Math.round(rightOffset)}px`;
     menuEl.style.left = 'auto';
   }
@@ -2402,8 +2402,14 @@ class StyleControl {
       rowBtn.setAttribute('aria-expanded', 'false');
       rowBtn.onclick = e => {
         e.stopPropagation();
-        const isExpanded = group.classList.toggle('expanded');
-        rowBtn.setAttribute('aria-expanded', String(isExpanded));
+        // Only one layer is open at a time, to keep the list of layers in view
+        const isExpanded = !group.classList.contains('expanded');
+        Object.values(this.layerGroups).forEach(it => {
+          const expanded = it === group && isExpanded;
+          it.classList.toggle('expanded', expanded);
+          it.querySelector('.orm-layer-row-btn').setAttribute('aria-expanded', String(expanded));
+        });
+        rowBtn.scrollIntoView({block: 'nearest'});
       };
 
       const iconEl = createDomElement('span', `orm-layer-icon icon-${key}`, rowBtn);

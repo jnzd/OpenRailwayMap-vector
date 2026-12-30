@@ -65,15 +65,16 @@
   --bs-tertiary-bg: #eef1f5;
   --bs-link-color-rgb: 31, 70, 144;
   --bs-link-hover-color-rgb: 20, 47, 102;
-  --bs-border-radius: 2px;
-  --bs-border-radius-sm: 2px;
-  --bs-border-radius-lg: 3px;
+  --bs-border-radius: 7px;
+  --bs-border-radius-sm: 7px;
+  --bs-border-radius-lg: 10px;
 
   /* Station nameboard: white lettering on enamel blue */
   --orm-plate: #1f4690;
   --orm-plate-hover: #173975;
   --orm-plate-text: #ffffff;
   --orm-plate-muted: #c9d6f0;
+  --orm-signal: #ffd84d;
 
   --orm-surface: #ffffff;
   --orm-surface-solid: #ffffff;
@@ -81,10 +82,10 @@
   --orm-surface-active: #e1e8f5;
   --orm-border: #c3cad5;
   --orm-divider: #dfe3ea;
-  --orm-shadow: 0 0 0 1px var(--orm-border), 0 1px 3px rgba(22, 35, 61, 0.16);
-  --orm-shadow-lg: 0 0 0 1px var(--orm-border), 0 4px 14px rgba(22, 35, 61, 0.18);
-  --orm-radius: 2px;
-  --orm-radius-sm: 2px;
+  --orm-shadow: 0 1px 2px rgba(22, 35, 61, 0.18), 0 2px 8px rgba(22, 35, 61, 0.14);
+  --orm-shadow-lg: 0 1px 3px rgba(22, 35, 61, 0.2), 0 8px 28px rgba(22, 35, 61, 0.2);
+  --orm-radius: 11px;
+  --orm-radius-sm: 7px;
   --orm-accent: #1f4690;
   --orm-accent-rgb: 31, 70, 144;
   --orm-on-accent: #ffffff;
@@ -116,8 +117,8 @@
   --orm-surface-active: #2b4170;
   --orm-border: #46556f;
   --orm-divider: #33415a;
-  --orm-shadow: 0 0 0 1px var(--orm-border), 0 1px 3px rgba(0, 0, 0, 0.5);
-  --orm-shadow-lg: 0 0 0 1px var(--orm-border), 0 4px 14px rgba(0, 0, 0, 0.55);
+  --orm-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --orm-shadow-lg: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.4);
   --orm-accent: #9dbaff;
   --orm-accent-rgb: 157, 186, 255;
   --orm-on-accent: #111824;
@@ -129,7 +130,7 @@
 
 /* Bootstrap components in the application colors */
 .btn {
-  --bs-btn-border-radius: 2px;
+  --bs-btn-border-radius: 7px;
   --bs-btn-font-weight: 500;
 }
 
@@ -149,11 +150,11 @@
 .btn-outline-secondary,
 .btn-secondary {
   --bs-btn-color: var(--bs-body-color);
-  --bs-btn-bg: transparent;
-  --bs-btn-border-color: var(--orm-border);
+  --bs-btn-bg: var(--bs-tertiary-bg);
+  --bs-btn-border-color: transparent;
   --bs-btn-hover-color: var(--bs-body-color);
-  --bs-btn-hover-bg: var(--orm-surface-hover);
-  --bs-btn-hover-border-color: var(--bs-secondary-color);
+  --bs-btn-hover-bg: var(--orm-surface-active);
+  --bs-btn-hover-border-color: transparent;
   --bs-btn-active-color: var(--orm-plate-text);
   --bs-btn-active-bg: var(--orm-plate);
   --bs-btn-active-border-color: var(--orm-plate);
@@ -177,14 +178,12 @@
 }
 
 .form-range::-webkit-slider-thumb {
-  width: 0.5rem;
-  border-radius: 1px;
+  border-radius: 50%;
   background: var(--orm-accent);
 }
 
 .form-range::-moz-range-thumb {
-  width: 0.5rem;
-  border-radius: 1px;
+  border-radius: 50%;
   background: var(--orm-accent);
 }
 
@@ -203,7 +202,7 @@
 }
 
 .badge {
-  --bs-badge-border-radius: 2px;
+  --bs-badge-border-radius: 5px;
   --bs-badge-font-weight: 500;
 }
 
@@ -326,10 +325,8 @@ body {
 .orm-drawer-dialog .orm-modal-content {
   height: 100%;
   max-height: 100%;
-  border-radius: 0;
-  border-right: none;
-  border-top: none;
-  border-bottom: none;
+  border: 0;
+  border-radius: 16px 0 0 16px;
 }
 
 @media (max-width: 575px) {
@@ -386,7 +383,7 @@ body {
 .orm-drawer-tab:focus-visible {
   outline: 2px solid var(--orm-preset);
   outline-offset: 2px;
-  border-radius: var(--orm-radius);
+  border-radius: var(--orm-radius-sm);
 }
 
 .orm-tab-dot {
@@ -481,6 +478,10 @@ body {
   gap: 0.25rem;
   padding: 0 0.35rem 0 0;
   min-height: 42px;
+}
+
+#map-container .maplibregl-ctrl-group.maplibregl-ctrl-group-search {
+  overflow: hidden;
 }
 
 /* The mark is a station on a line, like on the map */
@@ -619,7 +620,7 @@ body {
   min-width: auto !important;
   min-height: 26px !important;
   height: auto !important;
-  border-radius: var(--orm-radius) !important;
+  border-radius: var(--orm-radius-sm) !important;
   cursor: pointer;
   transition: background-color var(--orm-transition), color var(--orm-transition);
 }
@@ -640,7 +641,7 @@ body {
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  border: 1px solid var(--orm-divider) !important;
+  border: 0 !important;
   background: transparent;
   color: var(--bs-secondary-color);
   font-size: 0.814rem;
@@ -650,7 +651,7 @@ body {
   min-width: auto !important;
   min-height: 26px !important;
   height: auto !important;
-  border-radius: var(--orm-radius) !important;
+  border-radius: var(--orm-radius-sm) !important;
   cursor: pointer;
 }
 
@@ -1084,7 +1085,7 @@ body {
   font-size: 0.825rem;
   font-weight: 600;
   padding: 0.25rem 0.6rem;
-  border-radius: var(--orm-radius);
+  border-radius: var(--orm-radius-sm);
   transition: background-color var(--orm-transition), transform var(--orm-transition);
 }
 
@@ -1189,8 +1190,9 @@ body {
 }
 
 .maplibregl-popup-content .popup-sticky-header {
+  position: relative;
   flex-shrink: 0;
-  padding: 9px 12px 11px;
+  padding: 11px 14px 13px;
   background: var(--orm-plate);
   color: var(--orm-plate-text);
 }
@@ -1222,7 +1224,7 @@ body {
   font-size: 0.726rem;
   font-weight: 600;
   padding: 0.08rem 0.4rem;
-  border-radius: var(--orm-radius);
+  border-radius: var(--orm-radius-sm);
   background: var(--bs-warning-bg-subtle);
   color: var(--bs-warning-text-emphasis);
   border: 1px solid var(--bs-warning-border-subtle);
@@ -1255,7 +1257,7 @@ body {
   border: 0;
   background: transparent;
   color: var(--orm-plate-text);
-  border-radius: var(--orm-radius);
+  border-radius: var(--orm-radius-sm);
   width: 20px;
   height: 20px;
   padding: 0;
@@ -1293,7 +1295,7 @@ body {
   flex-shrink: 0;
   padding: 0 0.35rem;
   border: 1.5px solid currentColor;
-  border-radius: var(--orm-radius);
+  border-radius: var(--orm-radius-sm);
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.35;
@@ -1636,7 +1638,7 @@ body {
 .maplibregl-popup-content .popup-image-wrapper {
   position: relative;
   margin: 0 0 0.6rem;
-  border-radius: var(--orm-radius);
+  border-radius: var(--orm-radius-sm);
   overflow: hidden;
   background: var(--bs-tertiary-bg);
 }
@@ -1757,36 +1759,65 @@ body {
 }
 
 .maplibregl-ctrl-scale {
-  background: var(--orm-surface);
+  background: rgba(var(--bs-body-bg-rgb), 0.8);
   color: var(--bs-body-color);
   border-color: var(--bs-body-color);
-  border-radius: 0 0 4px 4px;
   font-size: 0.792rem;
   font-weight: 600;
 }
 
 [data-bs-theme="dark"] .maplibregl-ctrl-scale {
-  border-top-color: var(--orm-border);
+  border-top-color: transparent;
   border-right-color: var(--bs-body-color);
   border-left-color: var(--bs-body-color);
   border-bottom-color: var(--bs-body-color);
 }
 
 /* Top-right bar: [Preset] [Layers] [Settings] */
-#map-container .maplibregl-ctrl-top-right {
+#map .maplibregl-ctrl-top-right {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 1px;
-  padding: 10px 10px 0 0;
+  margin: 10px 10px 0 0;
+  padding: 4px 6px;
+  background: var(--orm-plate);
+  border-radius: var(--orm-radius);
+  box-shadow: var(--orm-shadow);
 }
 
-#map-container .maplibregl-ctrl-top-right > .maplibregl-ctrl {
+/* The white line just inside the edge of an enamel sign */
+#map .maplibregl-ctrl-top-right::after,
+.maplibregl-popup-content .popup-sticky-header::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1.5px solid var(--orm-plate-text);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+#map .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+  --bs-body-color: var(--orm-plate-text);
+  --bs-secondary-color: var(--orm-plate-muted);
+  --orm-surface-hover: rgba(255, 255, 255, 0.14);
+  --orm-surface-active: rgba(255, 255, 255, 0.24);
+  --orm-preset: var(--orm-plate-text);
+  --orm-surface-solid: var(--orm-plate);
+  background: none;
+  box-shadow: none;
+}
+
+#map .maplibregl-ctrl-top-right .maplibregl-ctrl-group > button {
+  border-radius: 6px;
+}
+
+#map .maplibregl-ctrl-top-right > .maplibregl-ctrl {
   float: none;
   margin: 0;
 }
 
 #map-container .maplibregl-ctrl-group-config {
-  --orm-ctrl-size: 38px;
+  --orm-ctrl-size: 34px;
 }
 
 /* Bottom-right: small, secondary map controls above the scale and credits */
@@ -1807,7 +1838,7 @@ body {
 }
 
 #map-container .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group {
-  --orm-radius: 2px;
+  --orm-radius: calc(var(--orm-ctrl-size) / 2);
 }
 
 #map-container .maplibregl-ctrl-bottom-right .maplibregl-ctrl-icon {
@@ -1829,9 +1860,9 @@ body {
   text-align: right;
   padding: 1px 6px;
   border: 0;
-  border-radius: var(--orm-radius);
-  background: var(--orm-surface);
-  color: var(--bs-secondary-color);
+  border-radius: var(--orm-radius-sm);
+  background: rgba(var(--bs-body-bg-rgb), 0.8);
+  color: var(--bs-body-color);
   font-size: 0.748rem;
   line-height: 1.4;
 }
@@ -1863,9 +1894,9 @@ body {
 .maplibregl-ctrl-group button.maplibregl-ctrl-configuration .news-marker {
   display: none;
   position: absolute;
-  top: 5px;
-  right: 5px;
-  background: var(--orm-preset);
+  top: 4px;
+  right: 4px;
+  background: var(--orm-signal);
   border: 1.5px solid var(--orm-surface-solid);
   border-radius: 50%;
   width: 8px;
@@ -2000,21 +2031,18 @@ body {
 #map-container .maplibregl-ctrl-group-style .maplibregl-ctrl-style {
   position: relative;
   display: inline-flex;
-  background: var(--orm-surface);
-  border-radius: var(--orm-radius);
-  box-shadow: var(--orm-shadow);
 }
 
 .maplibregl-ctrl-group-style .orm-style-pill-trigger {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  height: 38px;
-  min-height: 38px;
+  height: 34px;
+  min-height: 34px;
   width: auto;
   padding: 0 0.7rem;
   border: 0;
-  border-radius: var(--orm-radius);
+  border-radius: var(--orm-radius-sm);
   background: transparent;
   color: var(--bs-body-color);
   font-size: 0.935rem;
@@ -2267,7 +2295,7 @@ body {
   right: 10px;
   display: none;
   flex-direction: column;
-  width: min(340px, calc(100vw - 20px));
+  width: min(360px, calc(100vw - 20px));
   /* Fits the content, below the toolbar */
   max-height: calc(100dvh - 72px);
   overflow-y: auto;
@@ -2363,7 +2391,8 @@ body {
   display: none;
   flex-direction: column;
   gap: 0.35rem;
-  padding: 0.35rem 0.5rem 0.55rem 2.2rem;
+  /* The options line up with the name of the layer */
+  padding: 0.25rem 0.25rem 0.6rem 1.75rem;
 }
 
 .orm-layer-group.expanded .orm-layer-options-wrap {
@@ -2387,7 +2416,7 @@ body {
   min-width: auto !important;
   min-height: auto !important;
   height: auto !important;
-  border-radius: var(--orm-radius) !important;
+  border-radius: var(--orm-radius-sm) !important;
   cursor: pointer;
 }
 
@@ -2395,29 +2424,30 @@ body {
   background: var(--orm-surface-active) !important;
 }
 
+/* Read top to bottom, such that related options are next to each other */
 .orm-layer-options-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
+  columns: 2;
+  column-gap: 0.25rem;
 }
 
 .orm-option-chip {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.55rem !important;
-  min-width: auto !important;
-  min-height: 28px !important;
+  gap: 0.45rem;
+  break-inside: avoid;
+  padding: 0.2rem 0.5rem !important;
+  min-width: 0 !important;
+  min-height: 30px !important;
   height: auto !important;
-  width: auto !important;
-  border: 1px solid var(--orm-border) !important;
-  border-radius: var(--orm-radius) !important;
+  width: 100% !important;
+  border: 0 !important;
+  border-radius: var(--orm-radius-sm) !important;
   background: transparent;
   color: var(--bs-body-color);
-  font-size: 0.858rem;
-  font-weight: 500;
+  font-size: 0.9rem;
+  text-align: left;
   cursor: pointer;
-  transition: background-color var(--orm-transition), border-color var(--orm-transition), color var(--orm-transition);
+  transition: background-color var(--orm-transition);
 }
 
 .orm-option-chip:hover,
@@ -2425,27 +2455,44 @@ body {
   background-color: var(--orm-surface-hover) !important;
 }
 
-.orm-option-chip.active {
+.orm-layer-options-grid:not(.multiple) .orm-option-chip.active {
   background-color: var(--orm-surface-active) !important;
-  border-color: var(--orm-accent) !important;
-  color: var(--orm-accent) !important;
+  color: var(--orm-accent);
   font-weight: 600;
 }
 
+/* Only options that can be combined need a marker, as checkbox */
 .orm-option-chip .active-indicator {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--orm-accent);
   display: none;
 }
 
-.orm-option-chip.active .active-indicator {
-  display: inline-block;
+.orm-layer-options-grid.multiple .active-indicator {
+  display: block;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--bs-secondary-color);
+  border-radius: 2px;
 }
 
-.orm-layer-options-grid.multiple .orm-option-chip .active-indicator {
-  border-radius: 1.5px;
+.orm-layer-options-grid.multiple .orm-option-chip.active .active-indicator {
+  border-color: var(--orm-accent);
+  background: var(--orm-accent);
+}
+
+.orm-layer-options-grid.multiple .orm-option-chip.active .active-indicator::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--orm-on-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2 6.2L4.8 9L10 3.2' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+@media (pointer: coarse) {
+  .orm-option-chip {
+    min-height: 36px !important;
+  }
 }
 
 /* Bottom-Left Control Row (Legend + unobtrusive Historical Timeline trigger) */
@@ -2479,7 +2526,7 @@ body {
   width: auto;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--orm-radius);
+  border-radius: var(--orm-radius-sm);
   background: transparent;
   color: var(--bs-body-color);
   cursor: pointer;
@@ -2551,7 +2598,7 @@ body {
   min-width: 30px !important;
   min-height: 30px !important;
   padding: 0;
-  border-radius: var(--orm-radius) !important;
+  border-radius: var(--orm-radius-sm) !important;
   background: transparent;
   color: var(--bs-body-color);
   cursor: pointer;
@@ -2592,7 +2639,7 @@ body {
   height: 26px !important;
   width: auto !important;
   padding: 0 6px !important;
-  border-radius: var(--orm-radius) !important;
+  border-radius: var(--orm-radius-sm) !important;
   border: 1px solid var(--orm-divider) !important;
   background: transparent;
   color: var(--bs-body-color);
@@ -2630,7 +2677,7 @@ body {
   color: var(--bs-body-color);
   background: var(--bs-tertiary-bg);
   border: 1px solid var(--orm-divider);
-  border-radius: var(--orm-radius);
+  border-radius: var(--orm-radius-sm);
   padding: 0 6px;
 }
 
@@ -2683,14 +2730,14 @@ body {
   }
 
   /* Top Row 2: Preset, Layers & Settings beneath Search */
-  #map-container .maplibregl-ctrl-top-right {
+  #map .maplibregl-ctrl-top-right {
     top: calc(env(safe-area-inset-top, 0px) + 52px);
     left: 0;
     right: 0;
-    padding: 8px 10px 0;
+    margin: 8px 10px 0;
   }
 
-  #map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group-style {
+  #map .maplibregl-ctrl-top-right .maplibregl-ctrl-group-style {
     display: flex;
     flex: 1 1 auto;
     min-width: 0;
@@ -2761,7 +2808,7 @@ body {
     width: 100%;
     max-width: 100%;
     max-height: 76dvh;
-    border-radius: 0;
+    border-radius: 16px 16px 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
