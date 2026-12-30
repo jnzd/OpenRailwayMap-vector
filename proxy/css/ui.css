@@ -2795,7 +2795,7 @@ body {
   .maplibregl-popup-content {
     /* Leaves room for the zoom and locate buttons */
     width: min(330px, calc(100vw - 70px));
-    max-height: min(400px, calc(100dvh - 180px));
+    max-height: min(400px, calc(100dvh - 210px));
   }
 
   .orm-toast {

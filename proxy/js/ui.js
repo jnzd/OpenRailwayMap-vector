@@ -5437,7 +5437,8 @@ function overlappingTracks(track, clickedFeatures, lngLat) {
     return null;
   }
 
-  const zoom = Math.min(map.getZoom() + Math.log2(8 / Math.min(...distances)), map.getMaxZoom());
+  // OpenStreetMap has no background tiles beyond this zoom level
+  const zoom = Math.min(map.getZoom() + Math.log2(8 / Math.min(...distances)), 18);
   return zoom - map.getZoom() > 0.25 ? {count: distances.length + 1, zoom} : null;
 }
 
@@ -5494,7 +5495,11 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
     return;
   }
 
-  const openedPopup = new maplibregl.Popup({offset: popupOffsets})
+  // There is no room for the popup next to the feature on small screens, always open it above or below
+  const anchor = !isMobileViewport()
+    ? undefined
+    : map.project(coordinates).y < mapContainer.clientHeight / 2 ? 'top' : 'bottom';
+  const openedPopup = new maplibregl.Popup({offset: popupOffsets, anchor})
     .setLngLat(coordinates)
     .setDOMContent(content)
     .addTo(map);
