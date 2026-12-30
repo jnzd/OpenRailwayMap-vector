@@ -5745,17 +5745,44 @@ function enablePopupSwipe(element, card) {
   element.addEventListener('pointercancel', stop);
 }
 
-function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turnDirection = 0) {
+// Where the open popup is, to show its next page in the same place without moving the map
+function popupPlacement(openedPopup) {
+  const element = openedPopup.getElement();
+  const box = element.querySelector('.maplibregl-popup-content');
+  const rect = box.getBoundingClientRect();
+  const bounds = mapContainer.getBoundingClientRect();
+  const anchor = [...element.classList]
+    .find(name => name.startsWith('maplibregl-popup-anchor-'))
+    ?.replace('maplibregl-popup-anchor-', '');
+
+  const roomAbove = rect.bottom - bounds.top - popupMargins().top;
+  const roomBelow = bounds.bottom - popupMargins().bottom - rect.top;
+  const room = anchor?.startsWith('top')
+    ? roomBelow
+    : anchor?.startsWith('bottom')
+      ? roomAbove
+      // Grows in both directions
+      : 2 * Math.min(roomAbove, roomBelow) - rect.height;
+
+  return {lngLat: openedPopup.getLngLat(), anchor, height: rect.height, maxHeight: Math.max(room, rect.height)};
+}
+
+// Space for the controls around the map
+const popupMargins = () => ({top: isMobileViewport() ? 108 : 66, bottom: 56});
+
+function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turned = null) {
   const feature = clickedFeatures[selectedIndex];
   if (!feature) {
     return;
   }
 
-  const coordinates = feature.geometry.type === 'Point'
-    ? feature.geometry.coordinates.slice()
-    : feature.geometry.type === 'LineString'
-      ? closestPointOnLine(clickLngLat, feature.geometry.coordinates)
-      : clickLngLat;
+  const coordinates = turned
+    ? turned.lngLat
+    : feature.geometry.type === 'Point'
+      ? feature.geometry.coordinates.slice()
+      : feature.geometry.type === 'LineString'
+        ? closestPointOnLine(clickLngLat, feature.geometry.coordinates)
+        : clickLngLat;
 
   const iconHeight = 20;
   const iconWidth = 10;
@@ -5777,8 +5804,12 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turnDirec
   const overlapping = isRailwayTrack(feature) ? overlappingTracks(feature, clickLngLat) : null;
   const abortController = new AbortController();
   const pageCount = clickedFeatures.length;
-  const turnPage = direction =>
-    openFeaturePopup(clickedFeatures, (selectedIndex + direction + pageCount) % pageCount, clickLngLat, direction);
+  const turnPage = direction => openFeaturePopup(
+    clickedFeatures,
+    (selectedIndex + direction + pageCount) % pageCount,
+    clickLngLat,
+    {direction, ...popupPlacement(popup)},
+  );
   const content = popupContent(feature, abortController, {
     trackSegment: isRailwayTrack(feature) ? closestScreenPoint(feature, map.project(clickLngLat))?.segment : null,
     overlapping: overlapping && {
@@ -5802,9 +5833,11 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turnDirec
   }
 
   // There is no room for the popup next to the feature on small screens, always open it above or below
-  const anchor = !isMobileViewport()
-    ? undefined
-    : map.project(coordinates).y < mapContainer.clientHeight / 2 ? 'top' : 'bottom';
+  const anchor = turned
+    ? turned.anchor
+    : !isMobileViewport()
+      ? undefined
+      : map.project(coordinates).y < mapContainer.clientHeight / 2 ? 'top' : 'bottom';
   const openedPopup = new maplibregl.Popup({offset: popupOffsets, anchor})
     .setLngLat(coordinates)
     .setDOMContent(content)
@@ -5814,8 +5847,11 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turnDirec
     turnPopupPage = turnPage;
     enablePopupSwipe(openedPopup.getElement(), content);
   }
-  if (turnDirection !== 0) {
-    content.classList.add(turnDirection > 0 ? 'from-next' : 'from-previous');
+  if (turned) {
+    content.classList.add(turned.direction > 0 ? 'from-next' : 'from-previous');
+    content.style.setProperty('--popup-page-height', `${turned.height}px`);
+    const box = content.parentElement;
+    box.style.maxHeight = `${Math.min(turned.maxHeight, parseFloat(getComputedStyle(box).maxHeight) || Infinity)}px`;
   }
   selectTrack(isRailwayTrack(feature) ? feature : null);
 
@@ -5841,7 +5877,6 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turnDirec
       const rect = popupEl.getBoundingClientRect();
       const bounds = mapContainer.getBoundingClientRect();
       const target = map.project(openedPopup.getLngLat());
-      const mobile = isMobileViewport();
 
       // Move the popup and the feature it points at into view, next to the map buttons on the right. If both do not fit, the popup wins.
       const shiftIntoView = (popupStart, popupEnd, point, min, max) => {
@@ -5858,7 +5893,7 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turnDirec
       };
 
       const dx = shiftIntoView(rect.left, rect.right, bounds.left + target.x, bounds.left + 14, bounds.right - 50);
-      const dy = shiftIntoView(rect.top, rect.bottom, bounds.top + target.y, bounds.top + (mobile ? 108 : 66), bounds.bottom - 56);
+      const dy = shiftIntoView(rect.top, rect.bottom, bounds.top + target.y, bounds.top + popupMargins().top, bounds.bottom - popupMargins().bottom);
 
       if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
         map.panBy([Math.round(dx), Math.round(dy)], { duration: 220 });
@@ -5868,7 +5903,10 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turnDirec
 
   // The popup anchor is chosen from the popup size, which grows once the content has loaded.
   const contentResizeObserver = new ResizeObserver(ensurePopupInView);
-  contentResizeObserver.observe(content);
+  // Pages of one popup stay in the same place
+  if (!turned) {
+    contentResizeObserver.observe(content);
+  }
 
   openedPopup.on('close', () => {
     if (popup === openedPopup) {
