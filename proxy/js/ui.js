@@ -28,9 +28,9 @@ const localizationCustomControl = document.getElementById('localizationCustom');
 const localizationCustomLanguageControl = document.getElementById('localizationCustomLanguage');
 const diagnosticsEnabledControl = document.getElementById('diagnosticsEnabled');
 const backgroundMapContainer = document.getElementById('background-map');
-const newsBackdrop = document.getElementById('news-backdrop');
 const newsContent = document.getElementById('news-content');
-const aboutBackdrop = document.getElementById('about-backdrop');
+const drawerSettingsFooter = document.getElementById('drawer-settings-footer');
+const aboutDataFreshness = document.getElementById('about-data-freshness');
 const themeColorMeta = document.getElementById('theme-color-meta');
 const uiToast = document.getElementById('ui-toast');
 const mapContainer = document.getElementById('map-container');
@@ -493,13 +493,89 @@ function syncConfigurationControls() {
   diagnosticsEnabledControl.checked = Boolean(configuration.diagnostics ?? defaultConfiguration.diagnostics);
 }
 
-function showConfiguration() {
+let currentDrawerTab = 'settings';
+
+function switchDrawerTab(tab) {
+  const validTabs = ['settings', 'news', 'about'];
+  const nextTab = validTabs.includes(tab) ? tab : 'settings';
+  currentDrawerTab = nextTab;
+
+  validTabs.forEach(name => {
+    const isActive = name === nextTab;
+    const tabBtn = document.getElementById(`drawer-tab-${name}`);
+    const panel = document.getElementById(`drawer-panel-${name}`);
+    if (tabBtn) {
+      tabBtn.classList.toggle('active', isActive);
+      tabBtn.setAttribute('aria-selected', String(isActive));
+      tabBtn.setAttribute('tabindex', isActive ? '0' : '-1');
+    }
+    if (panel) {
+      panel.classList.toggle('active', isActive);
+      panel.hidden = !isActive;
+    }
+  });
+
+  if (drawerSettingsFooter) {
+    drawerSettingsFooter.classList.toggle('d-none', nextTab !== 'settings');
+  }
+
+  const drawerBody = document.getElementById('configure-general-body');
+  if (drawerBody) {
+    drawerBody.scrollTop = 0;
+  }
+
+  if (nextTab === 'news') {
+    setNewsUnreadIndicator(false);
+    loadNewsContent();
+    if (latestNewsHash) {
+      updateConfiguration('newsHash', latestNewsHash);
+    }
+  }
+}
+
+const drawerTabList = document.querySelector('.orm-drawer-tabs');
+if (drawerTabList) {
+  drawerTabList.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      return;
+    }
+    const tabs = ['settings', 'news', 'about'];
+    const idx = tabs.indexOf(currentDrawerTab);
+    if (idx === -1) {
+      return;
+    }
+    event.preventDefault();
+    const nextIdx = (idx + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    switchDrawerTab(tabs[nextIdx]);
+    const nextBtn = document.getElementById(`drawer-tab-${tabs[nextIdx]}`);
+    if (nextBtn) {
+      nextBtn.focus();
+    }
+  });
+}
+
+function showConfiguration(tab = 'settings') {
   syncConfigurationControls();
+  switchDrawerTab(tab);
   openModal(configurationBackdrop);
 }
 
 function hideConfiguration() {
   closeModal(configurationBackdrop);
+}
+
+function editCurrentMapArea() {
+  const editor = configuration.editor ?? defaultConfiguration.editor;
+  if (editor === 'josm') {
+    const bounds = map.getBounds();
+    const josmUrl = `http://localhost:8111/load_and_zoom?left=${bounds.getWest()}&right=${bounds.getEast()}&top=${bounds.getNorth()}&bottom=${bounds.getSouth()}`;
+    openJOSM(josmUrl);
+  } else {
+    const domain = selectedDate !== 'all' && selectedDate < defaultDate
+      ? 'https://www.openhistoricalmap.org'
+      : 'https://www.openstreetmap.org';
+    window.open(`${domain}/edit#map=${Math.round(map.getZoom()) + 1}/${map.getCenter().lat}/${map.getCenter().lng}`, '_blank', 'noopener,noreferrer');
+  }
 }
 
 function resetConfiguration() {
@@ -524,14 +600,6 @@ function resetConfiguration() {
   onDiagnosticsChange(defaultConfiguration.diagnostics);
   automaticLocalization();
   showToast('Settings reset to defaults');
-}
-
-function toggleNews() {
-  if (newsBackdrop.style.display === 'block') {
-    hideNews();
-  } else {
-    showNews();
-  }
 }
 
 let newsLoaded = false;
@@ -607,21 +675,16 @@ function loadNewsContent() {
 }
 
 function showNews() {
-  setNewsUnreadIndicator(false);
-  openModal(newsBackdrop);
-  loadNewsContent();
-
-  if (latestNewsHash) {
-    updateConfiguration('newsHash', latestNewsHash);
-  }
+  showConfiguration('news');
 }
 
+// Called from links in news.html
 function hideNews() {
-  closeModal(newsBackdrop);
+  hideConfiguration();
 }
 
 function newsLink(presetOrStyle, zoom, lat, lon, date, bearing, pitch) {
-  hideNews();
+  hideConfiguration();
   if (typeof presetOrStyle === 'string') {
     selectPreset(presetOrStyle);
   } else if (typeof presetOrStyle === 'object') {
@@ -632,34 +695,12 @@ function newsLink(presetOrStyle, zoom, lat, lon, date, bearing, pitch) {
 }
 
 function showAbout() {
-  openModal(aboutBackdrop);
-}
-
-function hideAbout() {
-  closeModal(aboutBackdrop);
-}
-
-function toggleAbout() {
-  if (aboutBackdrop.style.display === 'block') {
-    hideAbout();
-  } else {
-    showAbout();
-  }
+  showConfiguration('about');
 }
 
 configurationBackdrop.onclick = event => {
   if (event.target === event.currentTarget) {
     hideConfiguration();
-  }
-};
-newsBackdrop.onclick = event => {
-  if (event.target === event.currentTarget) {
-    hideNews();
-  }
-};
-aboutBackdrop.onclick = event => {
-  if (event.target === event.currentTarget) {
-    hideAbout();
   }
 };
 
@@ -684,8 +725,6 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !(event.ctrlKey || event.altKey || event.shiftKey)) {
     closeAllOverlays();
     hideConfiguration();
-    hideNews();
-    hideAbout();
     if (popup) {
       popup.remove();
       popup = null;
@@ -3406,58 +3445,41 @@ class RouteControl {
   }
 }
 
-class MapToolsControl {
+class ConfigurationControl {
   onAdd(map) {
     this._map = map;
-    this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-group-tools');
-
-    const shareButton = createDomElement('button', 'maplibregl-ctrl-share', this._container);
-    shareButton.type = 'button';
-    shareButton.title = 'Copy link to current map view';
-    shareButton.setAttribute('aria-label', 'Copy link to current map view');
-    shareButton.onclick = () => {
-      const url = window.location.href;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url)
-          .then(() => showToast('Map link copied to clipboard'))
-          .catch(() => showToast('Copy the URL from your address bar'));
-      } else {
-        showToast('Copy the URL from your address bar');
-      }
-    };
-    const shareIcon = createDomElement('span', 'maplibregl-ctrl-icon', shareButton);
-    shareIcon.setAttribute('aria-hidden', 'true');
-
-    const editButton = createDomElement('button', 'maplibregl-ctrl-edit', this._container);
-    editButton.type = 'button';
-    editButton.title = 'Edit map data in OSM editor';
-    editButton.setAttribute('aria-label', 'Edit map data');
-    editButton.onclick = _ => {
-      const editor = configuration.editor ?? defaultConfiguration.editor;
-      if (editor === 'josm') {
-        const bounds = this._map.getBounds();
-        const josmUrl = `http://localhost:8111/load_and_zoom?left=${bounds.getWest()}&right=${bounds.getEast()}&top=${bounds.getNorth()}&bottom=${bounds.getSouth()}`;
-        openJOSM(josmUrl);
-      } else {
-        const domain = selectedDate !== 'all' && selectedDate < defaultDate
-          ? 'https://www.openhistoricalmap.org'
-          : 'https://www.openstreetmap.org';
-
-        window.open(`${domain}/edit#map=${Math.round(this._map.getZoom()) + 1}/${this._map.getCenter().lat}/${this._map.getCenter().lng}`, '_blank', 'noopener,noreferrer');
-      }
-    };
-    const editIcon = createDomElement('span', 'maplibregl-ctrl-icon', editButton);
-    editIcon.setAttribute('aria-hidden', 'true');
+    this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-group-config');
 
     const configButton = createDomElement('button', 'maplibregl-ctrl-configuration', this._container);
     configButton.type = 'button';
-    configButton.title = 'Map configuration';
-    configButton.setAttribute('aria-label', 'Open map configuration');
+    configButton.title = 'Settings, News & About';
+    configButton.setAttribute('aria-label', 'Open settings, news, and about');
     configButton.onclick = _ => showConfiguration();
     const configIcon = createDomElement('span', 'maplibregl-ctrl-icon', configButton);
     configIcon.setAttribute('aria-hidden', 'true');
     const newsMarker = createDomElement('span', 'news-marker', configButton);
     newsMarker.setAttribute('aria-hidden', 'true');
+
+    return this._container;
+  }
+
+  onRemove() {
+    removeDomElement(this._container);
+    this._map = undefined;
+  }
+}
+
+class AttributionCaptionControl {
+  onAdd(map) {
+    this._map = map;
+    this._container = createDomElement('div', 'maplibregl-ctrl orm-attrib-caption');
+
+    const btn = createDomElement('button', 'orm-attrib-caption-btn', this._container);
+    btn.type = 'button';
+    btn.innerText = '© OpenStreetMap';
+    btn.title = 'About OpenRailwayMap & data credits';
+    btn.setAttribute('aria-label', 'About OpenRailwayMap and data credits');
+    btn.onclick = () => showAbout();
 
     return this._container;
   }
@@ -4241,45 +4263,26 @@ class WakeLock {
 let wakeLock = new WakeLock()
 geolocateControl.on('trackuserlocationstart', () => wakeLock.acquire())
 geolocateControl.on('trackuserlocationend', () => wakeLock.release())
-map.addControl(styleControl);
-map.addControl(languageControl);
-map.addControl(navigationControl);
-map.addControl(new maplibregl.FullscreenControl());
-map.addControl(geolocateControl);
-map.addControl(new MapToolsControl());
+// Top-right horizontal bar: [Preset ▾] [Layers ▾] [Settings]
+map.addControl(styleControl, 'top-right');
+map.addControl(new ConfigurationControl(), 'top-right');
+map.addControl(languageControl, 'top-right');
 
+// Top-left: Search + active Route indicator
 const searchControl = new SearchControl()
 map.addControl(searchControl, 'top-left');
 const routeControl = new RouteControl()
 map.addControl(routeControl, 'top-left');
 
-const attributionBaseLinks = '<a href="#" onclick="showAbout(); return false;">About</a> | <a href="#" onclick="showNews(); return false;">News</a> | <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre</a> | <a href="https://github.com/hiddewie/OpenRailwayMap-vector" target="_blank" rel="noopener noreferrer">&copy; OpenRailwayMap contributors</a> | <a href="https://www.openstreetmap.org/about" target="_blank" rel="noopener noreferrer">&copy; OpenStreetMap contributors</a>';
-const attributionOptions = {
-  compact: true,
-  // The field below may be mutated to dynamically add the data freshness information to the existing control
-  customAttribution: attributionBaseLinks,
-}
-const attributionControl = new maplibregl.AttributionControl(attributionOptions)
-map.addControl(attributionControl, 'bottom-right');
-let userToggledAttribution = false;
-if (attributionControl._container) {
-  attributionControl._container.addEventListener('click', () => {
-    userToggledAttribution = true;
-  }, true);
-}
-function collapseAttributionIfUntouched() {
-  if (!userToggledAttribution && attributionControl._container) {
-    attributionControl._container.classList.remove('maplibregl-compact-show');
-    attributionControl._container.removeAttribute('open');
-  }
-}
-collapseAttributionIfUntouched();
-map.once('load', collapseAttributionIfUntouched);
-map.once('styledata', () => setTimeout(collapseAttributionIfUntouched, 0));
+// Bottom-right compact cluster (MapLibre prepends bottom-* controls, so add bottom-to-top)
+map.addControl(new AttributionCaptionControl(), 'bottom-right');
 map.addControl(new maplibregl.ScaleControl({
-  maxWidth: 150,
+  maxWidth: 120,
   unit: 'metric',
 }), 'bottom-right');
+map.addControl(navigationControl, 'bottom-right');
+map.addControl(geolocateControl, 'bottom-right');
+map.addControl(new maplibregl.FullscreenControl({ container: document.body }), 'bottom-right');
 checkNewsUpdates();
 
 const legendControl = new LegendControl({
@@ -4293,6 +4296,16 @@ const legendControl = new LegendControl({
 map.addControl(dateControl, 'bottom-left');
 map.addControl(legendControl, 'bottom-left');
 
+const syncCompassVisibility = () => {
+  const active = Math.abs(map.getBearing()) >= 1 || map.getPitch() >= 1;
+  if (navigationControl._compass) {
+    navigationControl._compass.classList.toggle('orm-compass-active', active);
+  }
+  if (navigationControl._container) {
+    navigationControl._container.classList.toggle('orm-compass-visible', active);
+  }
+};
+
 const onMapRotate = bearing => {
   updateGlobalMapState({ bearing: bearing ?? 0 });
 
@@ -4303,6 +4316,7 @@ const onMapRotate = bearing => {
   } else if (!rotated && rotatedShownOnIcon) {
     navigationControl._compassIcon.classList.remove('rotated');
   }
+  syncCompassVisibility();
 }
 
 const onMapPitch = pitch => {
@@ -4311,6 +4325,7 @@ const onMapPitch = pitch => {
   if (pitched !== pitchedState) {
     updateGlobalMapState({ pitched });
   }
+  syncCompassVisibility();
 }
 
 function openJOSM(josmUrl, osmType, osmId) {
@@ -4321,6 +4336,87 @@ function openJOSM(josmUrl, osmType, osmId) {
       console.error('Error invoking JOSM remote control:', error)
     })
   }
+
+const railwayTrackTypes = {
+  usage: {
+    main: 'Main line',
+    branch: 'Branch line',
+    industrial: 'Industrial line',
+    tourism: 'Tourist line',
+    military: 'Military line',
+    freight: 'Freight line',
+    test: 'Test track',
+  },
+  service: {
+    yard: 'Yard track',
+    spur: 'Spur',
+    siding: 'Siding',
+    crossover: 'Crossover',
+  },
+};
+
+function describeElectrification(properties) {
+  const {electrification_state: state, voltage, frequency} = properties;
+  if (!state) {
+    return null;
+  }
+  if (state === 'no') {
+    return 'Not electrified';
+  }
+
+  const supply = voltage
+    ? [
+      voltage >= 1000 ? `${Number((voltage / 1000).toFixed(2))} kV` : `${voltage} V`,
+      frequency === 0 ? 'DC' : frequency ? `${Number(Number(frequency).toFixed(2))} Hz AC` : null,
+    ].filter(it => it).join(' ')
+    : null;
+
+  return state === 'present'
+    ? supply ?? 'Electrified'
+    : [formatRailwayType(state), supply].filter(it => it).join(', ');
+}
+
+// "forward" and "backward" are relative to the direction in which the track was drawn in OpenStreetMap
+function describePreferredDirection(direction, segment) {
+  if (direction === 'both') {
+    return 'Both directions';
+  }
+  if (!segment || !['forward', 'backward'].includes(direction)) {
+    return formatRailwayType(direction);
+  }
+  const [from, to] = direction === 'forward' ? segment : segment.toReversed();
+  const east = (to[0] - from[0]) * Math.cos(from[1] * Math.PI / 180);
+  const north = to[1] - from[1];
+  const names = ['↑ North', '↗ North-east', '→ East', '↘ South-east', '↓ South', '↙ South-west', '← West', '↖ North-west'];
+  return names[(Math.round(Math.atan2(east, north) / (Math.PI / 4)) + 8) % 8];
+}
+
+// Raw track values (usage "branch", speed "50", gauge "1000") are hard to read without context
+function describeRailwayTrack(properties, featureName, segment) {
+  const trackType = railwayTrackTypes.service[properties.service]
+    ?? railwayTrackTypes.usage[properties.usage]
+    ?? formatRailwayType(properties.service || properties.usage);
+  const line = properties.ref ? `Line ${properties.ref}` : null;
+  const gauges = (Array.isArray(properties.gauges) ? properties.gauges : [properties.gauges]).filter(it => it);
+
+  return {
+    category: [`${featureName ?? 'Railway'} track`, trackType].filter(it => it).join(' · '),
+    title: properties.name || line || trackType || `${featureName ?? 'Railway'} track`,
+    badge: properties.name ? line : null,
+    // Shown in the header or combined into another field
+    hidden: ['ref', 'usage', 'service', 'voltage', 'frequency'],
+    specs: {
+      speed_label: {
+        title: 'Speed limit',
+        // Miles per hour are part of the label. Limits per direction look like "60 / 40" or "60 / -".
+        text: /^[^a-z]*\d[^a-z]*$/.test(properties.speed_label ?? '') ? `${properties.speed_label} km/h` : properties.speed_label,
+      },
+      preferred_direction: {title: 'Usual direction', text: describePreferredDirection(properties.preferred_direction, segment)},
+      electrification_state: {title: 'Electrification', text: describeElectrification(properties)},
+      gauges: {title: 'Track gauge', text: gauges.map(it => /^\d+$/.test(it) ? `${it} mm` : it).join(', ')},
+    },
+  };
+}
 
 function popupContent(feature, abortController, switcherOptions) {
   const bounds = map.getBounds();
@@ -4448,33 +4544,43 @@ function popupContent(feature, abortController, switcherOptions) {
   const colorProperty = featureCatalog.colorProperty || 'color';
 
   const propertiesFromView = featureCatalog.view;
-  const popupContainer = createDomElement('div');
+  const popupContainer = createDomElement('div', 'popup-card');
 
-  const renderSwitcher = () => {
+  const buildSwitcherEl = () => {
     if (!switcherOptions || switcherOptions.total <= 1) {
-      return;
+      return null;
     }
-    const switcher = createDomElement('div', 'popup-feature-switcher', popupContainer);
-    const label = createDomElement('span', undefined, switcher);
-    label.innerText = `Feature ${switcherOptions.index + 1} of ${switcherOptions.total}`;
-
-    const controls = createDomElement('span', 'popup-feature-switcher-controls', switcher);
-    const prevBtn = createDomElement('button', 'popup-switcher-btn', controls);
+    const switcher = createDomElement('div', 'popup-feature-switcher');
+    const prevBtn = createDomElement('button', 'popup-switcher-btn', switcher);
     prevBtn.type = 'button';
     prevBtn.innerText = '‹';
     prevBtn.title = 'Previous overlapping feature';
     prevBtn.setAttribute('aria-label', 'Previous overlapping feature');
     prevBtn.onclick = () => switcherOptions.onSelect((switcherOptions.index - 1 + switcherOptions.total) % switcherOptions.total);
 
-    const nextBtn = createDomElement('button', 'popup-switcher-btn', controls);
+    const counter = createDomElement('span', 'popup-switcher-count', switcher);
+    counter.innerText = `${switcherOptions.index + 1}/${switcherOptions.total}`;
+    counter.title = `Feature ${switcherOptions.index + 1} of ${switcherOptions.total} at this location`;
+
+    const nextBtn = createDomElement('button', 'popup-switcher-btn', switcher);
     nextBtn.type = 'button';
     nextBtn.innerText = '›';
     nextBtn.title = 'Next overlapping feature';
     nextBtn.setAttribute('aria-label', 'Next overlapping feature');
     nextBtn.onclick = () => switcherOptions.onSelect((switcherOptions.index + 1) % switcherOptions.total);
+
+    return switcher;
   };
 
-  renderSwitcher();
+  // Initial loading state (keeps compact switcher accessible even while loading)
+  const loadingHeader = createDomElement('div', 'popup-sticky-header popup-loading-header', popupContainer);
+  const loadingTopRow = createDomElement('div', 'popup-top-row', loadingHeader);
+  const loadingEyebrow = createDomElement('span', 'popup-category', loadingTopRow);
+  loadingEyebrow.innerText = 'Loading…';
+  const initialSwitcher = buildSwitcherEl();
+  if (initialSwitcher) {
+    loadingTopRow.appendChild(initialSwitcher);
+  }
 
   const loadingBody = createDomElement('div', 'loading', popupContainer);
   loadingBody.setAttribute('role', 'status');
@@ -4501,9 +4607,34 @@ function popupContent(feature, abortController, switcherOptions) {
         const featureDescription = featureContent ? `${featureContent.name}${keyVariable ? ` (${keyVariable})` : ''}${featureContent.country ? ` ${getFlagEmoji(featureContent.country)}` : ''}` : null;
         const color = properties[colorProperty];
 
+        // Extract subtle metadata folded into the header eyebrow (station subtype, non-present state, primary short ref)
+        const stationSubtype = typeof properties.station === 'string' && properties.station
+          ? formatRailwayType(properties.station)
+          : null;
+        const featureState = typeof properties.state === 'string' && properties.state && properties.state !== 'present'
+          ? formatRailwayType(properties.state)
+          : null;
+
+        const track = propertiesFromView?.name === 'railway_line_view'
+          ? describeRailwayTrack(properties, featureContent?.name, switcherOptions?.trackSegment)
+          : null;
+
+        let primaryRefBadge = track?.badge ?? null;
         const propertyValues = Object.entries(featureCatalog.properties || {})
+          .filter(([property]) => !track?.hidden.includes(property))
           .filter(([property]) => (properties[property] !== undefined && properties[property] !== null && properties[property] !== '' && properties[property] !== false))
           .map(([property, {name, format, link, paragraph, list, description}]) => {
+            const trackSpec = track?.specs[property];
+            if (trackSpec) {
+              return {
+                property,
+                title: trackSpec.title,
+                value: properties[property],
+                body: [[null, trackSpec.text]],
+                tooltip: description,
+              };
+            }
+
             const value = properties[property] === true
               ? ''
               : formatPropertyValue(properties[property], format);
@@ -4513,6 +4644,7 @@ function popupContent(feature, abortController, switcherOptions) {
               : [[null, value]];
 
             return {
+              property,
               title: name,
               value: properties[property],
               body,
@@ -4523,41 +4655,83 @@ function popupContent(feature, abortController, switcherOptions) {
             };
           });
 
-        const osmFeatures = determineOsmFeatures(properties, featureContent);
-
-        removeDomElement(loadingBody);
-
-        // Header: put specific name first and feature category above it as a subtle eyebrow
-        const headerBlock = createDomElement('div', 'popup-header-block', popupContainer);
-        const primaryLabelText = properties.icon ? properties.icon : labels.join(' • ');
-
-        if (primaryLabelText && featureDescription) {
-          const categoryEl = createDomElement('div', 'popup-category', headerBlock);
-          categoryEl.innerText = featureDescription;
-
-          const titleEl = createDomElement('h3', 'popup-title', headerBlock);
-          if (color && !properties.icon) {
-            const itemColor = createDomElement('span', 'color-marker', titleEl);
-            itemColor.style.backgroundColor = color;
+        // Promote a single short primary railway reference (e.g. ZHDB) to the title badge
+        const refsEntry = propertyValues.find(it => it.property === 'references');
+        if (refsEntry && Array.isArray(refsEntry.body)) {
+          const primaryIdx = refsEntry.body.findIndex(([k, v]) => k && /reference/i.test(k) && v && String(v).length <= 10);
+          if (primaryIdx !== -1) {
+            primaryRefBadge = refsEntry.body[primaryIdx][1];
+            refsEntry.body = refsEntry.body.filter((_, i) => i !== primaryIdx);
           }
-          const titleSpan = createDomElement('span', undefined, titleEl);
-          if (properties.icon && properties.railway) {
-            titleSpan.title = properties.railway;
-          }
-          titleSpan.innerText = primaryLabelText;
-        } else {
-          const titleEl = createDomElement('h3', 'popup-title', headerBlock);
-          if (color) {
-            const itemColor = createDomElement('span', 'color-marker', titleEl);
-            itemColor.style.backgroundColor = color;
-          }
-          const titleSpan = createDomElement('span', undefined, titleEl);
-          titleSpan.innerText = featureDescription || primaryLabelText || 'Railway feature';
         }
 
-        // Images
+        const osmFeatures = determineOsmFeatures(properties, featureContent);
+
+        popupContainer.replaceChildren();
+
+        // 1. Sticky Compact Header
+        const stickyHeader = createDomElement('div', 'popup-sticky-header', popupContainer);
+        const topRow = createDomElement('div', 'popup-top-row', stickyHeader);
+
+        const eyebrowWrap = createDomElement('div', 'popup-eyebrow-wrap', topRow);
+        const primaryLabelText = track?.title ?? (properties.icon ? properties.icon : labels.join(' • '));
+
+        const eyebrowParts = [];
+        if (primaryLabelText && featureDescription) {
+          eyebrowParts.push(track?.category ?? featureDescription);
+        }
+        if (stationSubtype) {
+          eyebrowParts.push(stationSubtype);
+        }
+        if (eyebrowParts.length > 0) {
+          const categoryEl = createDomElement('span', 'popup-category', eyebrowWrap);
+          categoryEl.innerText = eyebrowParts.join(' · ');
+        }
+        if (featureState) {
+          const stateBadge = createDomElement('span', `popup-state-badge state-${String(properties.state).toLowerCase()}`, eyebrowWrap);
+          stateBadge.innerText = featureState;
+        }
+
+        const switcherEl = buildSwitcherEl();
+        if (switcherEl) {
+          topRow.appendChild(switcherEl);
+        }
+
+        const titleRow = createDomElement('div', 'popup-title-row', stickyHeader);
+        const titleEl = createDomElement('h3', 'popup-title', titleRow);
+        if (color && (!primaryLabelText || !properties.icon)) {
+          const itemColor = createDomElement('span', 'color-marker', titleEl);
+          itemColor.style.backgroundColor = color;
+        }
+        const titleSpan = createDomElement('span', undefined, titleEl);
+        if (properties.icon && properties.railway) {
+          titleSpan.title = properties.railway;
+        }
+        titleSpan.innerText = primaryLabelText || featureDescription || 'Railway feature';
+
+        if (primaryRefBadge) {
+          const refBadge = createDomElement('span', 'popup-title-ref', titleRow);
+          refBadge.innerText = primaryRefBadge;
+          refBadge.title = track ? 'Line number' : 'Railway reference';
+        }
+
+        // 2. Scrollable Body (Photo, 2-Column Specs, Paragraphs, Routes/Diagnostics)
+        const scrollBody = createDomElement('div', 'popup-scroll-body', popupContainer);
+
+        if (switcherOptions?.overlapping) {
+          const {count, onZoomIn} = switcherOptions.overlapping;
+          const hint = createDomElement('div', 'popup-overlap-hint', scrollBody);
+          const hintText = createDomElement('span', undefined, hint);
+          hintText.innerText = `${count} parallel tracks overlap here`;
+          const zoomButton = createDomElement('button', 'btn btn-outline-secondary btn-sm', hint);
+          zoomButton.type = 'button';
+          zoomButton.innerText = 'Zoom in';
+          zoomButton.onclick = onZoomIn;
+        }
+
+        // Compact Hero Photo
         if ((images && images.length > 0) || properties.image) {
-          const popupImageContainer = createDomElement('div', 'popup-image-wrapper', popupContainer);
+          const popupImageContainer = createDomElement('div', 'popup-image-wrapper', scrollBody);
 
           (images ?? []).forEach(image => {
             const popupImageLink = createDomElement('a', 'popup-image-link', popupImageContainer);
@@ -4565,9 +4739,7 @@ function popupContent(feature, abortController, switcherOptions) {
             popupImageLink.rel = 'noopener noreferrer';
 
             const popupImage = createDomElement('img', 'popup-image', popupImageLink);
-            if (image.width && image.height) {
-              popupImage.style.aspectRatio = `${image.width} / ${image.height}`;
-            } else {
+            if (!image.width || !image.height) {
               popupImage.style.display = 'none';
               popupImage.onload = () => { popupImage.style.display = 'block'; };
             }
@@ -4577,7 +4749,7 @@ function popupContent(feature, abortController, switcherOptions) {
             popupImage.alt = image.description || featureDescription || 'Feature photo';
 
             popupImageLink.href = image.view_url;
-            popupImageLink.title = image.description || 'Open image';
+            popupImageLink.title = image.description || 'Open full photo';
 
             if (image.license || image.attribution) {
               const popupImageAttribution = createDomElement('div', 'popup-image-attribution collapsed', popupImageContainer);
@@ -4626,94 +4798,120 @@ function popupContent(feature, abortController, switcherOptions) {
           }
         }
 
-        // Structured property chips
-        if (propertyValues.some(it => !it.paragraph && !it.list)) {
-          const popupValuesContainer = createDomElement('div', 'popup-properties', popupContainer);
-          const popupChipNote = createDomElement('div', 'popup-tooltip-note d-none', popupContainer);
-          popupChipNote.setAttribute('role', 'note');
-          let activeTooltipChip = null;
-
-          propertyValues
-            .filter(it => !it.paragraph && !it.list)
-            .forEach(({title, body, value, link, tooltip}) => {
-              const popupValue = createDomElement('div', 'popup-prop-chip', popupValuesContainer);
-              if (tooltip) {
-                popupValue.title = tooltip;
-                popupValue.dataset.hasTooltip = 'true';
-              }
-
-              const containsAnyBodyValue = body.some(([_, bodyValue]) => bodyValue);
-              const popupValueTitle = createDomElement('span', 'popup-prop-title', popupValue);
-              popupValueTitle.innerText = `${title}${containsAnyBodyValue ? ':' : ''}`;
-
-              let first = true;
-              body.forEach(([key, bodyValue]) => {
-                if (bodyValue) {
-                  if (first) {
-                    first = false;
-                  } else {
-                    const sep = createDomElement('span', undefined, popupValue);
-                    sep.innerText = '•';
-                  }
-
-                  if (key) {
-                    const popupValueKey = createDomElement('span', 'fw-semibold', popupValue);
-                    popupValueKey.innerText = `${key} `;
-                  }
-                  if (link) {
-                    const popupValueLink = createDomElement('a', undefined, popupValue);
-                    popupValueLink.href = link.replace('%s', () => encodeURIComponent(String(value)));
-                    popupValueLink.target = '_blank';
-                    popupValueLink.rel = 'noopener noreferrer';
-                    popupValueLink.innerText = bodyValue;
-                  } else {
-                    const popupValueBody = createDomElement('span', undefined, popupValue);
-                    popupValueBody.innerText = bodyValue;
-                  }
-                }
+        // Flatten scalar & map properties into clean 2-column spec items
+        const specItems = [];
+        propertyValues
+          .filter(it => !it.paragraph && !it.list)
+          .forEach(({property, title, body, value, link, tooltip}) => {
+            if (property === 'state' || property === 'station') {
+              return;
+            }
+            const nonEmptyPairs = body.filter(([_, v]) => v);
+            if (nonEmptyPairs.length === 0 && value === true) {
+              specItems.push({ property, label: title, text: 'Yes', link: null, rawValue: value, tooltip, mono: false });
+              return;
+            }
+            if (nonEmptyPairs.length === 0) {
+              return;
+            }
+            const isMapEntries = nonEmptyPairs.every(([k]) => Boolean(k));
+            if (isMapEntries) {
+              nonEmptyPairs.forEach(([k, v]) => {
+                const cleanLabel = String(k).replace(/^Railway reference$/i, 'Ref');
+                specItems.push({
+                  property,
+                  label: cleanLabel,
+                  text: String(v),
+                  link: null,
+                  rawValue: v,
+                  tooltip,
+                  mono: property === 'references' || /^(uic|ref|code)/i.test(cleanLabel),
+                });
               });
+            } else {
+              const joined = nonEmptyPairs.map(([k, v]) => k ? `${k} ${v}` : String(v)).join(' • ');
+              specItems.push({
+                property,
+                label: title,
+                text: /^[a-z][a-z_ ]*$/.test(joined) ? formatRailwayType(joined) : joined,
+                link,
+                rawValue: value,
+                tooltip,
+                mono: ['wikidata', 'ref', 'position', 'track_ref'].includes(property),
+              });
+            }
+          });
 
-              if (tooltip) {
-                const infoBtn = createDomElement('button', 'popup-inline-info-btn', popupValue);
-                infoBtn.type = 'button';
-                infoBtn.setAttribute('aria-label', `Details about ${title}`);
-                infoBtn.setAttribute('aria-expanded', 'false');
-                infoBtn.innerText = '?';
-                const toggleChipNote = () => {
-                  const isSame = activeTooltipChip === infoBtn;
-                  if (activeTooltipChip) {
-                    activeTooltipChip.setAttribute('aria-expanded', 'false');
-                    activeTooltipChip.closest('.popup-prop-chip')?.classList.remove('tooltip-open');
-                  }
-                  if (isSame) {
-                    activeTooltipChip = null;
-                    popupChipNote.classList.add('d-none');
-                    popupChipNote.innerText = '';
-                  } else {
-                    activeTooltipChip = infoBtn;
-                    infoBtn.setAttribute('aria-expanded', 'true');
-                    popupValue.classList.add('tooltip-open');
-                    popupChipNote.innerText = `${title}: ${tooltip}`;
-                    popupChipNote.classList.remove('d-none');
-                  }
-                };
-                infoBtn.onclick = e => {
-                  e.stopPropagation();
-                  toggleChipNote();
-                };
-                popupValue.onclick = e => {
-                  if (e.target.closest('a, button')) {
-                    return;
-                  }
-                  toggleChipNote();
-                };
-              }
-            });
+        if (specItems.length > 0) {
+          const specGrid = createDomElement('dl', 'popup-spec-grid', scrollBody);
+          const popupChipNote = createDomElement('div', 'popup-tooltip-note d-none', scrollBody);
+          popupChipNote.setAttribute('role', 'note');
+          let activeTooltipBtn = null;
+
+          specItems.forEach(({label, text, link, rawValue, tooltip, mono}) => {
+            const isWide = text.length > 22 || Boolean(tooltip);
+            const cell = createDomElement('div', `popup-spec-cell${isWide ? ' popup-spec-wide' : ''}`, specGrid);
+            if (tooltip) {
+              cell.title = tooltip;
+              cell.dataset.hasTooltip = 'true';
+            }
+
+            const dt = createDomElement('dt', 'popup-spec-label', cell);
+            const labelSpan = createDomElement('span', undefined, dt);
+            labelSpan.innerText = label;
+
+            if (tooltip) {
+              const infoBtn = createDomElement('button', 'popup-inline-info-btn', dt);
+              infoBtn.type = 'button';
+              infoBtn.setAttribute('aria-label', `Details about ${label}`);
+              infoBtn.setAttribute('aria-expanded', 'false');
+              infoBtn.innerText = '?';
+              const toggleSpecNote = () => {
+                const isSame = activeTooltipBtn === infoBtn;
+                if (activeTooltipBtn) {
+                  activeTooltipBtn.setAttribute('aria-expanded', 'false');
+                  activeTooltipBtn.closest('.popup-spec-cell')?.classList.remove('tooltip-open');
+                }
+                if (isSame) {
+                  activeTooltipBtn = null;
+                  popupChipNote.classList.add('d-none');
+                  popupChipNote.innerText = '';
+                } else {
+                  activeTooltipBtn = infoBtn;
+                  infoBtn.setAttribute('aria-expanded', 'true');
+                  cell.classList.add('tooltip-open');
+                  popupChipNote.innerText = `${label}: ${tooltip}`;
+                  popupChipNote.classList.remove('d-none');
+                }
+              };
+              infoBtn.onclick = e => {
+                e.stopPropagation();
+                toggleSpecNote();
+              };
+              cell.onclick = e => {
+                if (e.target.closest('a, button')) {
+                  return;
+                }
+                toggleSpecNote();
+              };
+            }
+
+            const dd = createDomElement('dd', `popup-spec-value${mono ? ' popup-spec-mono' : ''}`, cell);
+            if (link) {
+              const linkEl = createDomElement('a', undefined, dd);
+              linkEl.href = link.replace('%s', () => encodeURIComponent(String(rawValue)));
+              linkEl.target = '_blank';
+              linkEl.rel = 'noopener noreferrer';
+              linkEl.innerText = text;
+            } else {
+              dd.innerText = text;
+            }
+          });
         }
 
         // Paragraph properties
         if (propertyValues.some(it => it.paragraph)) {
-          const popupValuesContainer = createDomElement('div', 'popup-paragraphs', popupContainer);
+          const popupValuesContainer = createDomElement('div', 'popup-paragraphs', scrollBody);
           propertyValues
             .filter(it => it.paragraph)
             .forEach(({title, body}) => {
@@ -4748,14 +4946,19 @@ function popupContent(feature, abortController, switcherOptions) {
           propertyValues
             .filter(it => it.list)
             .forEach(({title, value, list}) => {
-              const section = createDomElement('div', 'popup-list-section', popupContainer);
-              const popupListHeader = createDomElement('span', 'popup-list-header', section);
-              popupListHeader.innerText = `${title} (${value.length})`;
+              const section = createDomElement('div', 'popup-list-section', scrollBody);
+              const headerRow = createDomElement('div', 'popup-list-header-row', section);
+              const popupListHeader = createDomElement('span', 'popup-list-header', headerRow);
+              popupListHeader.innerText = title;
+              const countPill = createDomElement('span', 'popup-list-count', headerRow);
+              countPill.innerText = String(value.length);
 
               const popupList = createDomElement('ul', 'popup-content-list', section);
               value.forEach(group => {
                 const color = list.colorProperty && group[list.colorProperty];
-                const label = group[list.labelProperty];
+                const label = typeof group[list.labelProperty] === 'string'
+                  ? group[list.labelProperty].replace(/\s*=>\s*/g, ' → ')
+                  : group[list.labelProperty];
                 const description = list.descriptionProperty && group[list.descriptionProperty];
                 const routeId = list.routeIdProperty && group[list.routeIdProperty];
 
@@ -4798,9 +5001,9 @@ function popupContent(feature, abortController, switcherOptions) {
                   };
                 }
 
-                if (color) {
+                if (color || routeId) {
                   const itemColor = createDomElement('span', 'color-marker', rowEl);
-                  itemColor.style.backgroundColor = color;
+                  itemColor.style.backgroundColor = color || 'var(--bs-secondary-color)';
                 }
                 if (label) {
                   const itemLabel = createDomElement('span', 'item-label', rowEl);
@@ -4840,7 +5043,7 @@ function popupContent(feature, abortController, switcherOptions) {
             });
         }
 
-        // OSM Source Footer
+        // 3. Sticky Compact OSM Footer
         if (osmFeatures.length > 0) {
           const footer = createDomElement('div', 'popup-osm-footer', popupContainer);
           osmFeatures.forEach(({id, type}) => {
@@ -5048,21 +5251,32 @@ function formatTimespan(timespan) {
 fetch(`${origin}/api/replication_timestamp`)
   .then(response => response.json())
   .then(source => {
-    if (source.import_timestamp && source.replication_timestamp) {
-      const importTimestamp = new Date(source.import_timestamp)
-      const replicationTimestamp = new Date(source.replication_timestamp)
+    if (aboutDataFreshness && source.import_timestamp && source.replication_timestamp) {
+      const importTimestamp = new Date(source.import_timestamp);
+      const replicationTimestamp = new Date(source.replication_timestamp);
 
       const importTimespan = new Date().getTime() - importTimestamp.getTime();
       const replicationTimespan = new Date().getTime() - replicationTimestamp.getTime();
 
-      attributionOptions.customAttribution = `${attributionOptions.customAttribution} &mdash; data imported <abbr title="${importTimestamp}">${formatTimespan(importTimespan)} ago</abbr>, updated <abbr title="${replicationTimestamp}">${formatTimespan(replicationTimespan)} ago</abbr>`
-
-      // Forcefully update the control, even if the map does not fire events.
-      attributionControl._updateAttributions();
-      collapseAttributionIfUntouched();
+      aboutDataFreshness.replaceChildren();
+      aboutDataFreshness.appendChild(document.createTextNode('Data imported '));
+      const importAbbr = createDomElement('abbr', undefined, aboutDataFreshness);
+      importAbbr.title = importTimestamp.toISOString();
+      importAbbr.innerText = `${formatTimespan(importTimespan)} ago`;
+      aboutDataFreshness.appendChild(document.createTextNode(' · updated '));
+      const replAbbr = createDomElement('abbr', undefined, aboutDataFreshness);
+      replAbbr.title = replicationTimestamp.toISOString();
+      replAbbr.innerText = `${formatTimespan(replicationTimespan)} ago`;
+    } else if (aboutDataFreshness) {
+      aboutDataFreshness.classList.add('d-none');
     }
   })
-  .catch(error => console.error('Error while fetching tile metadata', error));
+  .catch(error => {
+    if (aboutDataFreshness) {
+      aboutDataFreshness.classList.add('d-none');
+    }
+    console.error('Error while fetching tile metadata', error);
+  });
 
 let hoveredFeature = null
 let hoverRafId = null
@@ -5105,6 +5319,14 @@ map.on('mousemove', event => {
   });
 });
 
+map.on('mouseout', () => {
+  pendingHoverPoint = null;
+  if (hoveredFeature) {
+    map.setFeatureState(hoveredFeature, {hover: false});
+    hoveredFeature = null;
+  }
+});
+
 function closestPointOnLine(point, line) {
   const lngLatPoint = maplibregl.LngLat.convert(point)
   let {closest0, closest1} = line.map(maplibregl.LngLat.convert).reduce((acc, cur) => {
@@ -5139,6 +5361,86 @@ function closestPointOnLine(point, line) {
 
 let popup = null;
 
+const isRailwayTrack = feature =>
+  features?.[`${feature.source}${feature.sourceLayer ? `-${feature.sourceLayer}` : ''}`]?.view?.name === 'railway_line_view'
+    && ['LineString', 'MultiLineString'].includes(feature.geometry.type);
+
+// Highlight on the map which track the popup describes
+let selectedTrack = null;
+let selectedTrackGeometry = '[]';
+
+function updateTrackHighlight() {
+  const source = map.getSource('selection');
+  if (!source) {
+    return;
+  }
+  // The geometry in the tiles depends on the zoom level and on which tiles are loaded
+  const geometries = selectedTrack
+    ? map.querySourceFeatures(selectedTrack.source, {
+      sourceLayer: selectedTrack.sourceLayer,
+      filter: ['==', ['get', 'id'], selectedTrack.id],
+    }).map(({geometry}) => geometry)
+    : [];
+
+  // Updating the data makes the map idle again, only do so for changes
+  const serialized = JSON.stringify(geometries);
+  if (serialized !== selectedTrackGeometry) {
+    selectedTrackGeometry = serialized;
+    source.setData({
+      type: 'FeatureCollection',
+      features: geometries.map(geometry => ({type: 'Feature', properties: {}, geometry})),
+    });
+  }
+}
+
+function selectTrack(feature) {
+  selectedTrack = feature;
+  updateTrackHighlight();
+}
+
+map.on('idle', () => {
+  if (selectedTrack) {
+    updateTrackHighlight();
+  }
+});
+
+// Point on the drawn track closest to a point on the screen
+function closestScreenPoint(feature, point) {
+  const {type, coordinates} = feature.geometry;
+  let closest = null;
+  (type === 'LineString' ? [coordinates] : coordinates).forEach(line => {
+    const points = line.map(coordinate => map.project(coordinate));
+    for (let i = 0; i < points.length - 1; i++) {
+      const [a, b] = [points[i], points[i + 1]];
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const length = dx * dx + dy * dy;
+      const t = length > 0 ? clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / length, 0, 1) : 0;
+      const [x, y] = [a.x + t * dx, a.y + t * dy];
+      const distance = Math.hypot(point.x - x, point.y - y);
+      if (!closest || distance < closest.distance) {
+        closest = {x, y, distance, segment: [line[i], line[i + 1]]};
+      }
+    }
+  });
+  return closest;
+}
+
+// Parallel tracks that are drawn (almost) on top of each other at the current zoom level
+function overlappingTracks(track, clickedFeatures, lngLat) {
+  const point = closestScreenPoint(track, map.project(lngLat));
+  // Consecutive pieces of one track touch each other, zooming in does not separate those
+  const distances = clickedFeatures
+    .filter(other => other !== track && isRailwayTrack(other))
+    .map(other => closestScreenPoint(other, point)?.distance)
+    .filter(distance => distance > 0.2 && distance < 5);
+  if (distances.length === 0) {
+    return null;
+  }
+
+  const zoom = Math.min(map.getZoom() + Math.log2(8 / Math.min(...distances)), map.getMaxZoom());
+  return zoom - map.getZoom() > 0.25 ? {count: distances.length + 1, zoom} : null;
+}
+
 function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
   const feature = clickedFeatures[selectedIndex];
   if (!feature) {
@@ -5168,8 +5470,22 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
     popup.remove();
   }
 
+  const overlapping = isRailwayTrack(feature) ? overlappingTracks(feature, clickedFeatures, clickLngLat) : null;
   const abortController = new AbortController();
   const content = popupContent(feature, abortController, {
+    trackSegment: isRailwayTrack(feature) ? closestScreenPoint(feature, map.project(clickLngLat))?.segment : null,
+    overlapping: overlapping && {
+      count: overlapping.count,
+      onZoomIn: () => {
+        const currentPopup = popup;
+        map.once('moveend', () => {
+          if (popup === currentPopup) {
+            openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat);
+          }
+        });
+        map.easeTo({center: clickLngLat, zoom: overlapping.zoom});
+      },
+    },
     index: selectedIndex,
     total: clickedFeatures.length,
     onSelect: nextIndex => openFeaturePopup(clickedFeatures, nextIndex, clickLngLat),
@@ -5183,13 +5499,66 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
     .setDOMContent(content)
     .addTo(map);
   popup = openedPopup;
+  selectTrack(isRailwayTrack(feature) ? feature : null);
+
+  // Keep the popup fully inside the visible viewport as async content & images load
+  let panRafId = null;
+  const ensurePopupInView = () => {
+    if (popup !== openedPopup) {
+      return;
+    }
+    openedPopup.setOffset(popupOffsets);
+    if (panRafId !== null) {
+      cancelAnimationFrame(panRafId);
+    }
+    panRafId = requestAnimationFrame(() => {
+      panRafId = null;
+      if (popup !== openedPopup) {
+        return;
+      }
+      const popupEl = openedPopup.getElement();
+      if (!popupEl || !mapContainer) {
+        return;
+      }
+      const rect = popupEl.getBoundingClientRect();
+      const bounds = mapContainer.getBoundingClientRect();
+      const target = map.project(openedPopup.getLngLat());
+      const mobile = isMobileViewport();
+
+      // Move the popup and the feature it points at into view. If both do not fit, the popup wins.
+      const shiftIntoView = (popupStart, popupEnd, point, min, max) => {
+        const start = Math.min(popupStart, point - 14);
+        const end = Math.max(popupEnd, point + 14);
+        let shift = end > max ? end - max : start < min ? start - min : 0;
+        if (popupEnd - shift > max) {
+          shift = popupEnd - max;
+        }
+        if (popupStart - shift < min) {
+          shift = popupStart - min;
+        }
+        return shift;
+      };
+
+      const dx = shiftIntoView(rect.left, rect.right, bounds.left + target.x, bounds.left + 14, bounds.right - (mobile ? 50 : 16));
+      const dy = shiftIntoView(rect.top, rect.bottom, bounds.top + target.y, bounds.top + (mobile ? 108 : 66), bounds.bottom - 56);
+
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        map.panBy([Math.round(dx), Math.round(dy)], { duration: 220 });
+      }
+    });
+  };
 
   // The popup anchor is chosen from the popup size, which grows once the content has loaded.
-  const contentResizeObserver = new ResizeObserver(() => openedPopup.setOffset(popupOffsets));
+  const contentResizeObserver = new ResizeObserver(ensurePopupInView);
   contentResizeObserver.observe(content);
 
   popup.on('close', () => {
+    if (panRafId !== null) {
+      cancelAnimationFrame(panRafId);
+      panRafId = null;
+    }
     contentResizeObserver.disconnect();
+    selectTrack(null);
     abortController.abort('Popup closed');
   });
 }
@@ -5202,7 +5571,11 @@ map.on('click', event => {
     if (!features || !features[layerSource]) {
       return false;
     }
-    const dedupeKey = `${layerSource}:${f.id ?? JSON.stringify(f.properties)}`;
+    // One record can be drawn in several layers, for example a station and the area around it
+    const recordSource = features[layerSource].view?.name ?? layerSource;
+    const dedupeKey = f.id !== undefined
+      ? `${recordSource}:${f.id}`
+      : `${layerSource}:${JSON.stringify(f.properties)}`;
     if (seen.has(dedupeKey)) {
       return false;
     }

@@ -6,11 +6,15 @@
   <meta name="description" content="OpenRailwayMap API documentation" />
   <title>OpenRailwayMap API</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/image/favicon-32x32.png" />
+  <link rel="preload" href="/openapi.yaml" as="fetch" crossorigin="anonymous" />
+  <link rel="preload" href="/js/swagger-ui/swagger-ui.js" as="script" />
   <link rel="stylesheet" href="/css/swagger-ui/swagger-ui.css" />
   <style>
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #fff;
+      color: #1c2026;
     }
     .orm-api-header {
       display: flex;
@@ -37,22 +41,53 @@
     .orm-api-back:focus-visible {
       text-decoration: underline;
     }
+    .orm-api-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      padding: 3.5rem 1rem;
+      color: #64748b;
+      font-size: 0.95rem;
+    }
+    .orm-api-spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid #cbd5e1;
+      border-top-color: #198754;
+      border-radius: 50%;
+      animation: orm-spin 0.7s linear infinite;
+    }
+    @keyframes orm-spin {
+      to { transform: rotate(360deg); }
+    }
   </style>
+  <script defer src="/js/swagger-ui/swagger-ui.js"></script>
 </head>
 <body>
   <header class="orm-api-header">
     <h1>OpenRailwayMap API</h1>
     <a class="orm-api-back" href="/">← Back to Map</a>
   </header>
-  <main id="swagger-ui"></main>
-  <script src="/js/swagger-ui/swagger-ui.js"></script>
+  <main id="swagger-ui">
+    <div class="orm-api-loading" role="status" aria-live="polite">
+      <span class="orm-api-spinner" aria-hidden="true"></span>
+      <span>Loading API documentation…</span>
+    </div>
+  </main>
   <script>
-    window.onload = () => {
+    document.addEventListener('DOMContentLoaded', () => {
       window.ui = SwaggerUIBundle({
         url: '/openapi.yaml',
         dom_id: '#swagger-ui',
+        validatorUrl: null,
+        docExpansion: 'list',
+        defaultModelsExpandDepth: 0,
+        defaultModelExpandDepth: 1,
+        deepLinking: true,
+        displayRequestDuration: true,
       });
-    };
+    });
   </script>
 </body>
 </html>

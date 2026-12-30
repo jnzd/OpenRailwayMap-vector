@@ -5,7 +5,8 @@
 function selectPresetOption(name) {
   cy.get('.maplibregl-ctrl-preset .orm-style-pill-trigger').click()
   cy.get('.orm-preset-menu.open').should('be.visible')
-  cy.contains('.orm-preset-menu .orm-preset-option', name).click()
+  // Match the title only, descriptions can contain the names of other presets
+  cy.contains('.orm-preset-menu .orm-preset-option-name', new RegExp(`^${name}$`)).click()
 }
 
 function openLayerGroup(groupName) {
@@ -276,13 +277,13 @@ describe('home page', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
     cy.get('.maplibregl-ctrl-configuration').click()
-    cy.contains('Map configuration').should('be.visible')
+    cy.get('#settings-appearance-heading').should('be.visible')
     cy.get('label').contains('Dark').click()
 
     cy.screenshot()
 
     cy.get('#configuration-backdrop .btn-close').click()
-    cy.contains('Map configuration').should('not.be.visible')
+    cy.get('#settings-appearance-heading').should('not.be.visible')
     cy.url().should('not.include', 'tracks=')
 
     cy.wait(3000)
@@ -381,7 +382,7 @@ describe('home page', () => {
 
     cy.get('.maplibregl-ctrl-configuration').click()
 
-    cy.contains('Map configuration').should('be.visible')
+    cy.get('#settings-appearance-heading').should('be.visible')
     cy.screenshot()
   })
 
@@ -389,9 +390,19 @@ describe('home page', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
     cy.get('.maplibregl-ctrl-configuration').click()
-    cy.contains('#configuration-backdrop button', 'News & Updates').click()
+    cy.get('#drawer-tab-news').click()
 
-    cy.contains('#news-backdrop', 'News & Updates').should('be.visible')
+    cy.get('#news-content h5').first().should('be.visible')
+    cy.screenshot()
+  })
+
+  it('about', () => {
+    cy.visit('/#view=9.88/52.5134/13.4024')
+
+    cy.get('.orm-attrib-caption-btn').click()
+
+    cy.get('#drawer-tab-about').should('have.attr', 'aria-selected', 'true')
+    cy.contains('#about-content', 'OpenStreetMap contributors').should('be.visible')
     cy.screenshot()
   })
 })

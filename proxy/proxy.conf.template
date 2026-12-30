@@ -29,11 +29,12 @@ server {
   gzip_buffers 16 8k;
   gzip_http_version 1.1;
   gzip_min_length 256;
-  gzip_types application/atom+xml application/geo+json application/javascript application/x-javascript application/json application/ld+json application/manifest+json application/rdf+xml application/rss+xml application/xhtml+xml application/xml application/vnd.maplibre-tile application/vnd.mapbox-vector-tile application/x-protobuf font/eot font/otf font/ttf image/svg+xml text/css text/javascript text/html text/plain text/xml;
+  gzip_types application/atom+xml application/geo+json application/javascript application/x-javascript application/json application/ld+json application/manifest+json application/rdf+xml application/rss+xml application/xhtml+xml application/xml application/yaml application/vnd.maplibre-tile application/vnd.mapbox-vector-tile application/x-protobuf font/eot font/otf font/ttf image/svg+xml text/css text/javascript text/html text/plain text/xml text/yaml;
 
   include mime.types;
   types {
     text/javascript mjs;
+    application/yaml yaml yml;
   }
 
   location = / {
@@ -65,6 +66,17 @@ server {
     root /etc/nginx/public/image;
     expires ${CLIENT_CACHE_TTL_ASSETS_FRESH}s;
     add_header Cache-Control "public, max-age=${CLIENT_CACHE_TTL_ASSETS_FRESH}, stale-if-error=${CLIENT_CACHE_TTL_ASSETS_STALE}";
+  }
+
+  # Libraries with the version in the path never change
+  location ~ ^/(js/maplibre-gl-[^/]+|css/(bootstrap|maplibre-gl)-[^/]+)/ {
+    root /etc/nginx/public;
+    add_header Cache-Control "public, max-age=604800, immutable";
+  }
+
+  location ~ ^/(js|css)/swagger-ui/ {
+    root /etc/nginx/public;
+    add_header Cache-Control "public, max-age=86400";
   }
 
   location /js {

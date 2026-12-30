@@ -69,6 +69,10 @@ const colors = {
     text: themeSwitch('#585858', '#ccc'),
   },
   route: themeSwitch('hsla(312, 100%, 50%, 0.6)', 'hsla(312, 100%, 50%, 0.6)'),
+  selection: {
+    main: themeSwitch('#0091ff', '#38c6ff'),
+    casing: themeSwitch('white', '#111'),
+  },
   styles: {
     standard: {
       main: themeSwitch('#ff8100', '#ff8100'),
@@ -621,6 +625,14 @@ const signalFeatureIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const sources = {
   search: {
     type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: [],
+    },
+  },
+  selection: {
+    type: 'geojson',
+    // Data will be updated with the track shown in the popup
     data: {
       type: 'FeatureCollection',
       features: [],
@@ -1940,6 +1952,24 @@ const hillshade = {
     ],
   }
 }
+
+// Narrow enough to tell parallel tracks apart
+const selection = [
+  {id: 'selection_casing', color: colors.selection.casing, width: 6},
+  {id: 'selection', color: colors.selection.main, width: 3.5},
+].map(({id, color, width}) => ({
+  id,
+  type: 'line',
+  source: 'selection',
+  layout: {
+    'line-join': 'round',
+    'line-cap': 'round',
+  },
+  paint: {
+    'line-color': color,
+    'line-width': width,
+  },
+}));
 
 const route = {
   id: 'route',
@@ -3569,6 +3599,10 @@ const layers = [
       },
     ],
   ),
+
+  // Track shown in the popup, below the labels
+
+  ...selection,
 
   // Substations
 

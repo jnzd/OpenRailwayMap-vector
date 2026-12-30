@@ -39,11 +39,22 @@
 <div id="configuration-backdrop" class="modal backdrop orm-drawer-backdrop" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="configuration-modal-title" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable orm-drawer-dialog" role="document">
     <div class="modal-content orm-modal-content">
-      <div class="modal-header">
-        <h2 id="configuration-modal-title" class="modal-title h5 mb-0">Map configuration</h2>
-        <button type="button" class="btn-close" aria-label="Close map configuration" onclick="hideConfiguration()"></button>
+      <div class="modal-header orm-drawer-header">
+        <div class="orm-drawer-header-top">
+          <h2 id="configuration-modal-title" class="modal-title h6 mb-0">OpenRailwayMap</h2>
+          <button type="button" class="btn-close" aria-label="Close menu" onclick="hideConfiguration()"></button>
+        </div>
+        <div class="orm-drawer-tabs" role="tablist" aria-label="Menu sections">
+          <button type="button" class="orm-drawer-tab active" id="drawer-tab-settings" role="tab" aria-selected="true" aria-controls="drawer-panel-settings" onclick="switchDrawerTab('settings')">Settings</button>
+          <button type="button" class="orm-drawer-tab" id="drawer-tab-news" role="tab" aria-selected="false" aria-controls="drawer-panel-news" onclick="switchDrawerTab('news')">
+            <span>News</span>
+            <span id="news-unread-badge" class="orm-tab-dot d-none" aria-label="Unread updates"></span>
+          </button>
+          <button type="button" class="orm-drawer-tab" id="drawer-tab-about" role="tab" aria-selected="false" aria-controls="drawer-panel-about" onclick="switchDrawerTab('about')">About</button>
+        </div>
       </div>
-      <div class="modal-body" id="configure-general-body">
+      <div class="modal-body orm-drawer-body" id="configure-general-body">
+        <div id="drawer-panel-settings" class="orm-drawer-panel active" role="tabpanel" aria-labelledby="drawer-tab-settings">
         <form onsubmit="return false;">
           <section class="orm-settings-section" aria-labelledby="settings-appearance-heading">
             <h3 id="settings-appearance-heading" class="orm-settings-heading">Appearance &amp; Background</h3>
@@ -231,6 +242,12 @@
               </small>
             </fieldset>
 
+            <div class="mb-3">
+              <button type="button" class="btn btn-outline-secondary btn-sm w-100 d-inline-flex align-items-center justify-content-center gap-2" onclick="editCurrentMapArea()">
+                <span>Edit current area in OSM</span>
+              </button>
+            </div>
+
             <div class="form-check form-switch mb-2">
               <input class="form-check-input" type="checkbox" role="switch" id="diagnosticsEnabled" onchange="onDiagnosticsChange(this.checked)">
               <label class="form-check-label" for="diagnosticsEnabled">OpenStreetMap diagnostics</label>
@@ -239,67 +256,49 @@
               </div>
             </div>
           </section>
-
-          <section class="orm-settings-section" aria-labelledby="settings-about-heading">
-            <h3 id="settings-about-heading" class="orm-settings-heading">OpenRailwayMap</h3>
-            <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2" onclick="showNews()">
-                <span>News &amp; Updates</span>
-                <span id="news-unread-badge" class="badge rounded-pill text-bg-primary d-none">New</span>
-              </button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="showAbout()">About</button>
-              <a class="btn btn-outline-secondary btn-sm" href="/api.html" target="_blank" rel="noopener noreferrer">API Docs</a>
-            </div>
-          </section>
         </form>
+        </div>
+
+        <div id="drawer-panel-news" class="orm-drawer-panel" role="tabpanel" aria-labelledby="drawer-tab-news" hidden>
+          <div id="news-content"></div>
+        </div>
+
+        <div id="drawer-panel-about" class="orm-drawer-panel" role="tabpanel" aria-labelledby="drawer-tab-about" hidden>
+          <div id="about-content">
+            <p class="about-banner-container">
+              <img src="image/banner.png" alt="OpenRailwayMap banner" width="1280" height="640" class="banner rounded" loading="lazy">
+            </p>
+            <p>
+              OpenRailwayMap displays railway infrastructure, speed limits, train protection, electrification, and track gauges using <a href="https://www.openstreetmap.org/about" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> and <a href="https://www.openhistoricalmap.org/about" target="_blank" rel="noopener noreferrer">OpenHistoricalMap</a> data worldwide.
+            </p>
+            <p>
+              Suggestions, bug reports, and contributions are welcome on <a href="https://github.com/hiddewie/OpenRailwayMap-vector" target="_blank" rel="noopener noreferrer">GitHub</a> (<a href="https://github.com/hiddewie/OpenRailwayMap-vector/discussions" target="_blank" rel="noopener noreferrer">Discussions</a>, <a href="https://github.com/hiddewie/OpenRailwayMap-vector/issues" target="_blank" rel="noopener noreferrer">Issues</a>, <a href="https://github.com/hiddewie/OpenRailwayMap-vector/blob/master/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a>), or by <a href="mailto:openrailwaymap@hiddewieringa.nl">email</a>.
+            </p>
+            <p>
+              Tagging documentation is available on the <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap" target="_blank" rel="noopener noreferrer">OpenRailwayMap wiki</a>. Service usage is subject to the <a href="https://github.com/hiddewie/OpenRailwayMap-vector/blob/master/USAGE.md" target="_blank" rel="noopener noreferrer">usage policy</a>.
+            </p>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <a class="btn btn-outline-secondary btn-sm" href="/api.html" target="_blank" rel="noopener noreferrer">API Docs</a>
+              <a class="btn btn-outline-secondary btn-sm" href="https://github.com/hiddewie/OpenRailwayMap-vector" target="_blank" rel="noopener noreferrer">GitHub</a>
+              <a class="btn btn-outline-secondary btn-sm" href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap" target="_blank" rel="noopener noreferrer">OSM Wiki</a>
+            </div>
+            <section class="orm-about-credits" aria-label="Map data and attribution">
+              <h3 class="orm-settings-heading">Data &amp; Attribution</h3>
+              <p id="about-data-freshness" class="small text-body-secondary mb-2">Loading data status…</p>
+              <ul class="orm-credits-list small text-body-secondary mb-0">
+                <li>Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">&copy; OpenStreetMap contributors</a></li>
+                <li>Historical data <a href="https://www.openhistoricalmap.org/about" target="_blank" rel="noopener noreferrer">&copy; OpenHistoricalMap contributors</a></li>
+                <li>Railway styling &amp; tiles <a href="https://github.com/hiddewie/OpenRailwayMap-vector" target="_blank" rel="noopener noreferrer">&copy; OpenRailwayMap contributors</a></li>
+                <li>Map rendering by <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL JS</a></li>
+              </ul>
+            </section>
+          </div>
+        </div>
       </div>
-      <div class="modal-footer justify-content-between">
+      <div class="modal-footer justify-content-between" id="drawer-settings-footer">
         <button type="button" class="btn btn-outline-danger btn-sm" onclick="resetConfiguration()">Reset to defaults</button>
         <button type="button" class="btn btn-secondary btn-sm" onclick="hideConfiguration()">Done</button>
       </div>
-    </div>
-  </div>
-</div>
-
-<div id="about-backdrop" class="modal backdrop" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-    <div class="modal-content orm-modal-content">
-      <div class="modal-header">
-        <h2 id="about-modal-title" class="modal-title h4 mb-0">About OpenRailwayMap</h2>
-        <button type="button" class="btn-close" aria-label="Close about dialog" onclick="hideAbout()"></button>
-      </div>
-      <div class="modal-body" id="about-content">
-        <p class="about-banner-container">
-          <img src="image/banner.png" alt="OpenRailwayMap banner" width="1280" height="640" class="banner rounded" loading="lazy">
-        </p>
-        <p>
-          Welcome to OpenRailwayMap!
-        </p>
-        <p>
-          This project shows railway infrastructure, speed limits, train protection, electrification, and railway gauges of present and historical railway data using <a href="https://www.openstreetmap.org/about" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> and <a href="https://www.openhistoricalmap.org/about" target="_blank" rel="noopener noreferrer">OpenHistoricalMap</a> data around the world.
-        </p>
-        <p>
-          Suggestions, improvements, and discussions are welcome! Visit the project homepage <a href="https://github.com/hiddewie/OpenRailwayMap-vector" target="_blank" rel="noopener noreferrer">on GitHub</a>, start a conversation on <a href="https://github.com/hiddewie/OpenRailwayMap-vector/discussions" target="_blank" rel="noopener noreferrer">Discussions</a>, report an issue in the <a href="https://github.com/hiddewie/OpenRailwayMap-vector/issues" target="_blank" rel="noopener noreferrer">Issue tracker</a>, or open a <a href="https://github.com/hiddewie/OpenRailwayMap-vector/pulls" target="_blank" rel="noopener noreferrer">Pull Request</a> after reading the <a href="https://github.com/hiddewie/OpenRailwayMap-vector/blob/master/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">contributing instructions</a>. You can also contact the author directly <a href="mailto:openrailwaymap@hiddewieringa.nl">by email</a>.
-        </p>
-        <p>
-          Documentation about OpenStreetMap railway tagging is available on the <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap" target="_blank" rel="noopener noreferrer">OpenRailwayMap wiki</a>, and API documentation is available at <a href="/api.html" target="_blank" rel="noopener noreferrer">/api.html</a>.
-        </p>
-        <p class="mb-0">
-          Usage of OpenRailwayMap services is subject to the <a href="https://github.com/hiddewie/OpenRailwayMap-vector/blob/master/USAGE.md" target="_blank" rel="noopener noreferrer">OpenRailwayMap usage policy</a>.
-        </p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="news-backdrop" class="modal backdrop" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="news-modal-title" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-    <div class="modal-content orm-modal-content">
-      <div class="modal-header">
-        <h2 id="news-modal-title" class="modal-title h4 mb-0">News &amp; Updates</h2>
-        <button type="button" class="btn-close" aria-label="Close news dialog" onclick="hideNews()"></button>
-      </div>
-      <div class="modal-body" id="news-content"></div>
     </div>
   </div>
 </div>
