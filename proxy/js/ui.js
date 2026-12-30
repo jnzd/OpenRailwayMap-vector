@@ -1,31 +1,14 @@
 const configurationBackdrop = document.getElementById('configuration-backdrop');
+const configurationForm = configurationBackdrop.querySelector('form');
 const backgroundSaturationControl = document.getElementById('backgroundSaturation');
 const backgroundSaturationValue = document.getElementById('backgroundSaturationValue');
 const backgroundOpacityControl = document.getElementById('backgroundOpacity');
 const backgroundOpacityValue = document.getElementById('backgroundOpacityValue');
 const backgroundDarkInvertControl = document.getElementById('backgroundDarkInvert');
 const backgroundPresetSelect = document.getElementById('backgroundPresetSelect');
-const backgroundTypeRasterControl = document.getElementById('backgroundTypeRaster');
-const backgroundTypeVectorControl = document.getElementById('backgroundTypeVector');
 const backgroundUrlControl = document.getElementById('backgroundUrl');
 const backgroundCustomFields = document.getElementById('backgroundCustomFields');
 const backgroundHillShadeControl = document.getElementById('backgroundHillShade');
-const stationLabelNameControl = document.getElementById('stationLabelName');
-const stationLabelReferenceControl = document.getElementById('stationLabelReference');
-const themeSystemControl = document.getElementById('themeSystem');
-const themeDarkControl = document.getElementById('themeDark');
-const themeLightControl = document.getElementById('themeLight');
-const historicalInfrastructureNoneControl = document.getElementById('historicalInfrastructureNone');
-const historicalInfrastructureOpenHistoricalMapControl = document.getElementById('historicalInfrastructureOpenHistoricalMap');
-const historicalInfrastructureOpenStreetMapControl = document.getElementById('historicalInfrastructureOpenStreetMap');
-const futureInfrastructureNoneControl = document.getElementById('futureInfrastructureNone');
-const futureInfrastructureConstructionControl = document.getElementById('futureInfrastructureConstruction');
-const futureInfrastructureConstructionProposedControl = document.getElementById('futureInfrastructureConstructionProposed');
-const editorIDControl = document.getElementById('editorID');
-const editorJOSMControl = document.getElementById('editorJOSM');
-const localizationDisabledControl = document.getElementById('localizationDisabled');
-const localizationAutomaticControl = document.getElementById('localizationAutomatic');
-const localizationCustomControl = document.getElementById('localizationCustom');
 const localizationCustomLanguageControl = document.getElementById('localizationCustomLanguage');
 const diagnosticsEnabledControl = document.getElementById('diagnosticsEnabled');
 const backgroundMapContainer = document.getElementById('background-map');
@@ -43,9 +26,6 @@ const ormSheetBackdrop = document.getElementById('orm-sheet-backdrop');
 const isMobileViewport = () => window.innerWidth < 768;
 
 function syncSheetBackdrop() {
-  if (!ormSheetBackdrop) {
-    return;
-  }
   const hasMobileOverlay = isMobileViewport() && Boolean(
     legendControl.isLegendShown() ||
     styleControl.isAnyMenuOpen() ||
@@ -72,9 +52,7 @@ function closeAllOverlays(except = null) {
   syncSheetBackdrop();
 }
 
-if (ormSheetBackdrop) {
-  ormSheetBackdrop.onclick = () => closeAllOverlays();
-}
+ormSheetBackdrop.onclick = () => closeAllOverlays();
 
 window.addEventListener('resize', () => {
   styleControl.repositionOpenMenu();
@@ -83,14 +61,9 @@ window.addEventListener('resize', () => {
 
 let toastTimer = null;
 function showToast(message) {
-  if (!uiToast) {
-    return;
-  }
   uiToast.innerText = message;
   uiToast.classList.add('show');
-  if (toastTimer) {
-    clearTimeout(toastTimer);
-  }
+  clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     uiToast.classList.remove('show');
   }, 2400);
@@ -405,7 +378,7 @@ function syncBackgroundPresetSelect(type, url) {
 }
 
 function updateBackgroundAttribution() {
-  const attribution = findBackgroundPreset(currentBackgroundType(), currentBackgroundUrl())?.[1].attribution;
+  const attribution = findBackgroundPreset(setting('backgroundType'), setting('backgroundUrl'))?.[1].attribution;
 
   attributionCaptionControl.setBackgroundAttribution(attribution?.text);
   aboutBackgroundCredit.classList.toggle('d-none', !attribution);
@@ -413,22 +386,18 @@ function updateBackgroundAttribution() {
   aboutBackgroundCreditLink.href = attribution?.url ?? '';
 }
 
+const setting = name => configuration[name] ?? defaultConfiguration[name];
+
+const formatPercentage = value => `${Math.round(value * 100)}%`;
+
 // The tile type and URL only matter for a custom background map
 function syncBackgroundCustomFields() {
   backgroundCustomFields.hidden = backgroundPresetSelect.value !== 'custom';
 }
 
-function currentBackgroundType() {
-  return configuration.backgroundType ?? defaultConfiguration.backgroundType;
-}
-
-function currentBackgroundUrl() {
-  return configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl;
-}
-
 // The built-in background map is designed to sit behind the railway lines, any other map is toned down by default
 function backgroundAppearance() {
-  const builtin = currentBackgroundType() === 'builtin';
+  const builtin = setting('backgroundType') === 'builtin';
   return {
     saturation: configuration.backgroundSaturation ?? (builtin ? 1.0 : 0.0),
     opacity: configuration.backgroundOpacity ?? (builtin ? 1.0 : 0.35),
@@ -438,83 +407,31 @@ function backgroundAppearance() {
 function syncBackgroundAppearanceControls() {
   const { saturation, opacity } = backgroundAppearance();
   backgroundSaturationControl.value = saturation;
-  backgroundSaturationValue.textContent = `${Math.round(saturation * 100)}%`;
+  backgroundSaturationValue.textContent = formatPercentage(saturation);
   backgroundOpacityControl.value = opacity;
-  backgroundOpacityValue.textContent = `${Math.round(opacity * 100)}%`;
+  backgroundOpacityValue.textContent = formatPercentage(opacity);
 }
 
 function syncConfigurationControls() {
   syncBackgroundAppearanceControls();
+  backgroundUrlControl.value = setting('backgroundUrl');
+  syncBackgroundPresetSelect(setting('backgroundType'), setting('backgroundUrl'));
 
-  backgroundDarkInvertControl.checked = configuration.backgroundDarkInvert ?? defaultConfiguration.backgroundDarkInvert;
+  backgroundDarkInvertControl.checked = setting('backgroundDarkInvert');
+  backgroundHillShadeControl.checked = setting('backgroundHillShade');
+  diagnosticsEnabledControl.checked = setting('diagnostics');
 
-  const backgroundType = currentBackgroundType();
-  if (backgroundType === 'vector') {
-    backgroundTypeVectorControl.checked = true;
-  } else {
-    backgroundTypeRasterControl.checked = true;
-  }
-  const backgroundUrl = currentBackgroundUrl();
-  backgroundUrlControl.value = backgroundUrl;
-  syncBackgroundPresetSelect(backgroundType, backgroundUrl);
+  const radios = configurationForm.elements;
+  radios['backgroundType'].value = setting('backgroundType') === 'vector' ? 'vector' : 'raster';
+  radios['theme'].value = setting('theme');
+  radios['future-infrastructure'].value = setting('futureInfrastructure');
+  radios['historical-infrastructure'].value = setting('historicalInfrastructure');
+  radios['station-label'].value = setting('stationLowZoomLabel');
+  radios['editor'].value = setting('editor');
+  radios['localization'].value = setting('localization');
 
-  backgroundHillShadeControl.checked = Boolean(configuration.backgroundHillShade ?? defaultConfiguration.backgroundHillShade);
-
-  const theme = configuration.theme ?? defaultConfiguration.theme;
-  if (theme === 'system') {
-    themeSystemControl.checked = true;
-  } else if (theme === 'dark') {
-    themeDarkControl.checked = true;
-  } else if (theme === 'light') {
-    themeLightControl.checked = true;
-  }
-
-  const futureInfrastructure = configuration.futureInfrastructure ?? defaultConfiguration.futureInfrastructure;
-  if (futureInfrastructure === 'none') {
-    futureInfrastructureNoneControl.checked = true;
-  } else if (futureInfrastructure === 'construction') {
-    futureInfrastructureConstructionControl.checked = true;
-  } else if (futureInfrastructure === 'construction-proposed') {
-    futureInfrastructureConstructionProposedControl.checked = true;
-  }
-
-  const historicalInfrastructure = configuration.historicalInfrastructure ?? defaultConfiguration.historicalInfrastructure;
-  if (historicalInfrastructure === 'none') {
-    historicalInfrastructureNoneControl.checked = true;
-  } else if (historicalInfrastructure === 'openhistoricalmap') {
-    historicalInfrastructureOpenHistoricalMapControl.checked = true;
-  } else if (historicalInfrastructure === 'openstreetmap') {
-    historicalInfrastructureOpenStreetMapControl.checked = true;
-  }
-
-  const editor = configuration.editor ?? defaultConfiguration.editor;
-  if (editor === 'josm') {
-    editorJOSMControl.checked = true;
-  } else {
-    editorIDControl.checked = true;
-  }
-
-  const stationLowZoomLabel = configuration.stationLowZoomLabel ?? defaultConfiguration.stationLowZoomLabel;
-  if (stationLowZoomLabel === 'label') {
-    stationLabelReferenceControl.checked = true;
-  } else if (stationLowZoomLabel === 'name') {
-    stationLabelNameControl.checked = true;
-  }
-
-  const localization = configuration.localization ?? defaultConfiguration.localization;
-  if (localization === 'automatic') {
-    localizationAutomaticControl.checked = true;
-    localizationCustomLanguageControl.disabled = true;
-  } else if (localization === 'disabled') {
-    localizationDisabledControl.checked = true;
-    localizationCustomLanguageControl.disabled = true;
-  } else if (localization === 'custom') {
-    localizationCustomControl.checked = true;
-    localizationCustomLanguageControl.disabled = false;
-  }
   localizationCustomLanguageControl.value = configuration.localizationCustomLanguage ?? locale.language;
-
-  diagnosticsEnabledControl.checked = Boolean(configuration.diagnostics ?? defaultConfiguration.diagnostics);
+  localizationCustomLanguageControl.disabled = setting('localization') !== 'custom';
 }
 
 let currentDrawerTab = 'settings';
@@ -528,25 +445,16 @@ function switchDrawerTab(tab) {
     const isActive = name === nextTab;
     const tabBtn = document.getElementById(`drawer-tab-${name}`);
     const panel = document.getElementById(`drawer-panel-${name}`);
-    if (tabBtn) {
-      tabBtn.classList.toggle('active', isActive);
-      tabBtn.setAttribute('aria-selected', String(isActive));
-      tabBtn.setAttribute('tabindex', isActive ? '0' : '-1');
-    }
-    if (panel) {
-      panel.classList.toggle('active', isActive);
-      panel.hidden = !isActive;
-    }
+    tabBtn.classList.toggle('active', isActive);
+    tabBtn.setAttribute('aria-selected', String(isActive));
+    tabBtn.setAttribute('tabindex', isActive ? '0' : '-1');
+    panel.classList.toggle('active', isActive);
+    panel.hidden = !isActive;
   });
 
-  if (drawerSettingsFooter) {
-    drawerSettingsFooter.classList.toggle('d-none', nextTab !== 'settings');
-  }
+  drawerSettingsFooter.classList.toggle('d-none', nextTab !== 'settings');
 
-  const drawerBody = document.getElementById('configure-general-body');
-  if (drawerBody) {
-    drawerBody.scrollTop = 0;
-  }
+  document.getElementById('configure-general-body').scrollTop = 0;
 
   if (nextTab === 'news') {
     setNewsUnreadIndicator(false);
@@ -558,25 +466,20 @@ function switchDrawerTab(tab) {
 }
 
 const drawerTabList = document.querySelector('.orm-drawer-tabs');
-if (drawerTabList) {
-  drawerTabList.addEventListener('keydown', event => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
-      return;
-    }
-    const tabs = ['settings', 'news', 'about'];
-    const idx = tabs.indexOf(currentDrawerTab);
-    if (idx === -1) {
-      return;
-    }
-    event.preventDefault();
-    const nextIdx = (idx + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-    switchDrawerTab(tabs[nextIdx]);
-    const nextBtn = document.getElementById(`drawer-tab-${tabs[nextIdx]}`);
-    if (nextBtn) {
-      nextBtn.focus();
-    }
-  });
-}
+drawerTabList.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+    return;
+  }
+  const tabs = ['settings', 'news', 'about'];
+  const idx = tabs.indexOf(currentDrawerTab);
+  if (idx === -1) {
+    return;
+  }
+  event.preventDefault();
+  const nextIdx = (idx + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  switchDrawerTab(tabs[nextIdx]);
+  document.getElementById(`drawer-tab-${tabs[nextIdx]}`).focus();
+});
 
 function showConfiguration(tab = 'settings') {
   syncConfigurationControls();
@@ -632,13 +535,9 @@ let latestNewsHash = null;
 
 function setNewsUnreadIndicator(hasUnread) {
   const badge = document.getElementById('news-unread-badge');
-  if (badge) {
-    badge.classList.toggle('d-none', !hasUnread);
-  }
+  badge.classList.toggle('d-none', !hasUnread);
   const configBtn = document.querySelector('.maplibregl-ctrl-configuration');
-  if (configBtn) {
-    configBtn.classList.toggle('news-updated', hasUnread);
-  }
+  configBtn.classList.toggle('news-updated', hasUnread);
 }
 
 function checkNewsUpdates() {
@@ -1424,9 +1323,9 @@ function clamp(value, min, max) {
 }
 
 function buildBackgroundMapStyle() {
-  if (currentBackgroundType() === 'builtin') {
+  if (setting('backgroundType') === 'builtin') {
     return basemapStyle(selectedTheme, configuredLanguage(), !stationLabelsVisible);
-  } else if (currentBackgroundType() === 'raster') {
+  } else if (setting('backgroundType') === 'raster') {
     return {
       name: 'Background map',
       version: 8,
@@ -1441,14 +1340,14 @@ function buildBackgroundMapStyle() {
         background_map: {
           type: 'raster',
           tiles: [
-            currentBackgroundUrl(),
+            setting('backgroundUrl'),
           ],
           tileSize: 256,
         },
       },
     };
   } else {
-    return currentBackgroundUrl();
+    return setting('backgroundUrl');
   }
 }
 
@@ -1459,14 +1358,14 @@ function updateBackgroundMapStyle() {
 
 // The built-in background map has its own colors per theme, and labels in the configured language
 function refreshBuiltinBackgroundMap() {
-  if (currentBackgroundType() === 'builtin') {
+  if (setting('backgroundType') === 'builtin') {
     updateBackgroundMapStyle();
   }
 }
 
 function syncBackgroundPlaceLabels() {
   stationLabelsVisible = styleControl.getCurrentStyle().stations !== 'none';
-  if (currentBackgroundType() === 'builtin') {
+  if (setting('backgroundType') === 'builtin') {
     basemapPlaceLayers
       .filter(id => backgroundMap.getLayer(id))
       .forEach(id => backgroundMap.setLayoutProperty(id, 'visibility', stationLabelsVisible ? 'none' : 'visible'));
@@ -1476,14 +1375,14 @@ function syncBackgroundPlaceLabels() {
 function onBackgroundSaturationInput(rawValue) {
   const value = parseFloat(rawValue);
   updateConfiguration('backgroundSaturation', value);
-  backgroundSaturationValue.textContent = `${Math.round(value * 100)}%`;
+  backgroundSaturationValue.textContent = formatPercentage(value);
   updateBackgroundMapContainer();
 }
 
 function onBackgroundOpacityInput(rawValue) {
   const value = parseFloat(rawValue);
   updateConfiguration('backgroundOpacity', value);
-  backgroundOpacityValue.textContent = `${Math.round(value * 100)}%`;
+  backgroundOpacityValue.textContent = formatPercentage(value);
   updateBackgroundMapContainer();
 }
 
@@ -1504,9 +1403,8 @@ function onBackgroundPresetChange(presetKey) {
     updateConfiguration('backgroundUrl', preset.url);
     backgroundUrlControl.value = preset.url;
   }
-  if (preset.type === 'raster') {
-    backgroundTypeRasterControl.checked = true;
-  }
+  // The built-in map has no tile type, the choice for a custom map stays as it is
+  configurationForm.elements['backgroundType'].value = preset.type;
   syncBackgroundAppearanceControls();
   updateBackgroundMapContainer();
   updateBackgroundMapStyle();
@@ -1526,8 +1424,8 @@ function onBackgroundUrlChange(url) {
     return;
   }
   updateConfiguration('backgroundUrl', trimmed);
-  updateConfiguration('backgroundType', backgroundTypeVectorControl.checked ? 'vector' : 'raster');
-  syncBackgroundPresetSelect(currentBackgroundType(), trimmed);
+  updateConfiguration('backgroundType', configurationForm.elements['backgroundType'].value);
+  syncBackgroundPresetSelect(setting('backgroundType'), trimmed);
   syncBackgroundAppearanceControls();
   updateBackgroundMapContainer();
   updateBackgroundMapStyle();
@@ -1604,9 +1502,7 @@ function updateTheme() {
   selectedTheme = resolvedTheme;
 
   document.documentElement.setAttribute('data-bs-theme', resolvedTheme);
-  if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', resolvedTheme === 'dark' ? '#1b2433' : '#ffffff');
-  }
+  themeColorMeta.setAttribute('content', resolvedTheme === 'dark' ? '#1b2433' : '#ffffff');
 
   updateBackgroundMapContainer();
   if (themeChanged) {
@@ -1656,7 +1552,7 @@ function updateBackgroundMapContainer() {
   const appearance = backgroundAppearance();
   const saturation = clamp(appearance.saturation, 0.0, 1.0);
   const opacity = clamp(appearance.opacity, 0.0, 1.0);
-  const darkInvert = currentBackgroundType() !== 'builtin' && (configuration.backgroundDarkInvert ?? defaultConfiguration.backgroundDarkInvert) && selectedTheme === 'dark';
+  const darkInvert = setting('backgroundType') !== 'builtin' && (configuration.backgroundDarkInvert ?? defaultConfiguration.backgroundDarkInvert) && selectedTheme === 'dark';
   const invertFilter = darkInvert ? 'invert(1) hue-rotate(180deg) ' : '';
   backgroundMapContainer.style.filter = `${invertFilter}saturate(${saturation}) opacity(${opacity})`;
 }
@@ -2124,9 +2020,9 @@ class StyleControl {
     this.presetButtons = {};
     this._documentClickHandler = event => {
       const target = event.target;
-      const inControl = this._container && this._container.contains(target);
-      const inPresetMenu = this._presetMenu && this._presetMenu.contains(target);
-      const inLayersPanel = this._layersPanel && this._layersPanel.contains(target);
+      const inControl = this._container.contains(target);
+      const inPresetMenu = this._presetMenu.contains(target);
+      const inLayersPanel = this._layersPanel.contains(target);
       if (!inControl && !inPresetMenu && !inLayersPanel) {
         this.closeAllMenus();
       }
@@ -2134,10 +2030,7 @@ class StyleControl {
   }
 
   isAnyMenuOpen() {
-    return Boolean(
-      (this._presetMenu && this._presetMenu.classList.contains('open')) ||
-      (this._layersPanel && this._layersPanel.classList.contains('open'))
-    );
+    return this._presetMenu.classList.contains('open') || this._layersPanel.classList.contains('open');
   }
 
   _positionDesktopMenu(menuEl, triggerEl) {
@@ -2158,33 +2051,21 @@ class StyleControl {
   }
 
   repositionOpenMenu() {
-    if (this._presetMenu && this._presetMenu.classList.contains('open')) {
+    if (this._presetMenu.classList.contains('open')) {
       this._positionDesktopMenu(this._presetMenu, this._presetTrigger);
     }
-    if (this._layersPanel && this._layersPanel.classList.contains('open')) {
+    if (this._layersPanel.classList.contains('open')) {
       this._positionDesktopMenu(this._layersPanel, this._layersTrigger);
     }
   }
 
   closeAllMenus() {
-    if (this._presetContainer) {
-      this._presetContainer.classList.remove('open');
-    }
-    if (this._presetMenu) {
-      this._presetMenu.classList.remove('open');
-    }
-    if (this._presetTrigger) {
-      this._presetTrigger.setAttribute('aria-expanded', 'false');
-    }
-    if (this._layersContainer) {
-      this._layersContainer.classList.remove('open');
-    }
-    if (this._layersPanel) {
-      this._layersPanel.classList.remove('open');
-    }
-    if (this._layersTrigger) {
-      this._layersTrigger.setAttribute('aria-expanded', 'false');
-    }
+    this._presetContainer.classList.remove('open');
+    this._presetMenu.classList.remove('open');
+    this._presetTrigger.setAttribute('aria-expanded', 'false');
+    this._layersContainer.classList.remove('open');
+    this._layersPanel.classList.remove('open');
+    this._layersTrigger.setAttribute('aria-expanded', 'false');
     syncSheetBackdrop();
   }
 
@@ -2217,18 +2098,12 @@ class StyleControl {
   }
 
   _updateSummaryUI() {
-    if (this._presetLabelEl) {
-      const activeName = this.currentPreset && this.options.presets[this.currentPreset]
-        ? this.options.presets[this.currentPreset].name
-        : 'Custom';
-      this._presetLabelEl.innerText = activeName;
-    }
-    if (this._layersCountEl) {
-      this._layersCountEl.innerText = String(this._countActiveLayers());
-    }
-    if (this._resetToDefaultBtn) {
-      this._resetToDefaultBtn.classList.toggle('d-none', this.currentPreset === 'standard');
-    }
+    const activeName = this.currentPreset && this.options.presets[this.currentPreset]
+      ? this.options.presets[this.currentPreset].name
+      : 'Custom';
+    this._presetLabelEl.innerText = activeName;
+    this._layersCountEl.innerText = String(this._countActiveLayers());
+    this._resetToDefaultBtn.classList.toggle('d-none', this.currentPreset === 'standard');
   }
 
   onAdd(map) {
@@ -2269,7 +2144,7 @@ class StyleControl {
     presetChevron.innerText = '▾';
     presetChevron.setAttribute('aria-hidden', 'true');
 
-    const presetMenu = createDomElement('div', 'orm-preset-menu', ormOverlayRoot || this._presetContainer);
+    const presetMenu = createDomElement('div', 'orm-preset-menu', ormOverlayRoot);
     this._presetMenu = presetMenu;
     presetMenu.setAttribute('role', 'menu');
     presetMenu.setAttribute('aria-label', 'Map style presets');
@@ -2354,7 +2229,7 @@ class StyleControl {
     layersChevron.innerText = '▾';
     layersChevron.setAttribute('aria-hidden', 'true');
 
-    const layersPanel = createDomElement('div', 'orm-layers-panel', ormOverlayRoot || this._layersContainer);
+    const layersPanel = createDomElement('div', 'orm-layers-panel', ormOverlayRoot);
     this._layersPanel = layersPanel;
     layersPanel.setAttribute('role', 'region');
     layersPanel.setAttribute('aria-label', 'Customize map layers');
@@ -2489,12 +2364,8 @@ class StyleControl {
 
   onRemove() {
     document.removeEventListener('click', this._documentClickHandler);
-    if (this._presetMenu) {
-      removeDomElement(this._presetMenu);
-    }
-    if (this._layersPanel) {
-      removeDomElement(this._layersPanel);
-    }
+    removeDomElement(this._presetMenu);
+    removeDomElement(this._layersPanel);
     removeDomElement(this._container);
 
     this._map = undefined;
@@ -2539,12 +2410,8 @@ class StyleControl {
           }
 
           const disabled = styleOptions.multiple ? selectedValue.length === 0 : (styleOptions.disabledValue && selectedValue === styleOptions.disabledValue);
-          if (this.layerGroups[selectedKey]) {
-            this.layerGroups[selectedKey].classList.toggle('disabled', Boolean(disabled));
-          }
-          if (this.layerValuePills[selectedKey]) {
-            this.layerValuePills[selectedKey].innerText = this._formatLayerSummary(styleOptions, selectedValue);
-          }
+          this.layerGroups[selectedKey].classList.toggle('disabled', Boolean(disabled));
+          this.layerValuePills[selectedKey].innerText = this._formatLayerSummary(styleOptions, selectedValue);
 
           Object.entries(this.styleValueButtons[selectedKey])
             .forEach(([value, button]) => {
@@ -2661,7 +2528,7 @@ class DateControl {
     this.triggerBadge = createDomElement('span', 'date-trigger-badge d-none', toggleBtn);
 
     // Expandable timeline panel mounted in #orm-overlay-root
-    this._dock = createDomElement('div', 'orm-timeline-dock', ormOverlayRoot || mapContainer);
+    this._dock = createDomElement('div', 'orm-timeline-dock', ormOverlayRoot);
     this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-date', this._dock);
     this._container.setAttribute('role', 'region');
     this._container.setAttribute('aria-label', 'Historical timeline');
@@ -2830,32 +2697,25 @@ class DateControl {
   }
 
   isExpanded() {
-    return Boolean(this._dock && this._dock.classList.contains('open'));
+    return this._dock.classList.contains('open');
   }
 
   expand() {
-    if (!this._dock || !this.isShown()) {
+    if (!this.isShown()) {
       return;
     }
     closeAllOverlays('timeline');
     this._dock.classList.add('open');
-    if (this._toggleBtn) {
-      this._toggleBtn.setAttribute('aria-expanded', 'true');
-      this._toggleBtn.classList.add('expanded');
-    }
+    this._toggleBtn.setAttribute('aria-expanded', 'true');
+    this._toggleBtn.classList.add('expanded');
     syncSheetBackdrop();
   }
 
   collapse() {
-    if (!this._dock) {
-      return;
-    }
     this.stopPlay();
     this._dock.classList.remove('open');
-    if (this._toggleBtn) {
-      this._toggleBtn.setAttribute('aria-expanded', 'false');
-      this._toggleBtn.classList.remove('expanded');
-    }
+    this._toggleBtn.setAttribute('aria-expanded', 'false');
+    this._toggleBtn.classList.remove('expanded');
     syncSheetBackdrop();
   }
 
@@ -2899,23 +2759,17 @@ class DateControl {
       clearInterval(this.playTimer);
       this.playTimer = null;
     }
-    if (this.playBtn) {
-      this.playBtn.classList.remove('playing');
-      this.playBtn.innerText = '▶';
-      this.playBtn.title = 'Play historical timeline animation';
-      this.playBtn.setAttribute('aria-label', 'Play historical timeline animation');
-      this.playBtn.setAttribute('aria-pressed', 'false');
-    }
+    this.playBtn.classList.remove('playing');
+    this.playBtn.innerText = '▶';
+    this.playBtn.title = 'Play historical timeline animation';
+    this.playBtn.setAttribute('aria-label', 'Play historical timeline animation');
+    this.playBtn.setAttribute('aria-pressed', 'false');
   }
 
   onRemove() {
     this.stopPlay();
-    if (this._dock) {
-      removeDomElement(this._dock);
-    }
-    if (this._triggerContainer) {
-      removeDomElement(this._triggerContainer);
-    }
+    removeDomElement(this._dock);
+    removeDomElement(this._triggerContainer);
     this._map = undefined;
   }
 
@@ -2931,16 +2785,12 @@ class DateControl {
   }
 
   show() {
-    if (this._triggerContainer) {
-      this._triggerContainer.classList.remove('d-none');
-    }
+    this._triggerContainer.classList.remove('d-none');
   }
 
   hide() {
     this.collapse();
-    if (this._triggerContainer) {
-      this._triggerContainer.classList.add('d-none');
-    }
+    this._triggerContainer.classList.add('d-none');
   }
 
   isActive() {
@@ -2950,17 +2800,12 @@ class DateControl {
   updateDisplay() {
     const active = this.isActive();
     this.icon.classList.toggle('active', active);
-    if (this._triggerContainer) {
-      this._triggerContainer.classList.toggle('active', active);
-    }
     this.dateDisplay.classList.toggle('active', active);
 
-    if (this.decadeButtons) {
-      this.decadeButtons.forEach(({ btn, value }) => {
-        const isCurrent = !this.showAllDates && (this.showDate ?? defaultDate) === value;
-        btn.classList.toggle('active', isCurrent);
-      });
-    }
+    this.decadeButtons.forEach(({ btn, value }) => {
+      const isCurrent = !this.showAllDates && (this.showDate ?? defaultDate) === value;
+      btn.classList.toggle('active', isCurrent);
+    });
 
     if (this.showAllDates) {
       this.allDates.checked = true;
@@ -2970,10 +2815,8 @@ class DateControl {
       this.dateDisplay.type = 'text';
       this.dateDisplay.value = 'all';
       this.dateDisplay.disabled = true;
-      if (this.triggerBadge) {
-        this.triggerBadge.innerText = 'All';
-        this.triggerBadge.classList.remove('d-none');
-      }
+      this.triggerBadge.innerText = 'All';
+      this.triggerBadge.classList.remove('d-none');
     } else {
       this.allDates.checked = false;
       this.slider.disabled = false;
@@ -2990,11 +2833,9 @@ class DateControl {
         this.dateDisplay.value = this.showDate;
       }
 
-      if (this.triggerBadge) {
-        const isHistorical = this.showDate !== defaultDate;
-        this.triggerBadge.innerText = isHistorical ? String(this.showDate) : '';
-        this.triggerBadge.classList.toggle('d-none', !isHistorical);
-      }
+      const isHistorical = this.showDate !== defaultDate;
+      this.triggerBadge.innerText = isHistorical ? String(this.showDate) : '';
+      this.triggerBadge.classList.toggle('d-none', !isHistorical);
     }
   }
 }
@@ -3006,7 +2847,7 @@ class SearchControl {
     this.lastResults = [];
     this.debounceTimer = null;
     this._documentClickHandler = event => {
-      if (this._container && !this._container.contains(event.target)) {
+      if (!this._container.contains(event.target)) {
         if (
           isMobileViewport() ||
           (this.lastResults.length === 0 && this.mode === 'facilities' && !this._input.value.trim())
@@ -3018,7 +2859,7 @@ class SearchControl {
   }
 
   isExpanded() {
-    return Boolean(this._container && this._container.classList.contains('expanded'));
+    return this._container.classList.contains('expanded');
   }
 
   onAdd(map) {
@@ -3031,9 +2872,7 @@ class SearchControl {
     const bar = createDomElement('form', 'orm-search-bar', this._container);
     bar.onsubmit = e => {
       e.preventDefault();
-      if (this.debounceTimer) {
-        clearTimeout(this.debounceTimer);
-      }
+      clearTimeout(this.debounceTimer);
       this.expand();
       if (this.mode === 'facilities') {
         searchForFacilities(this.scope, this._input.value, configuredLanguage());
@@ -3068,9 +2907,7 @@ class SearchControl {
       if (this.mode !== 'facilities') {
         this._setMode('facilities');
       }
-      if (this.debounceTimer) {
-        clearTimeout(this.debounceTimer);
-      }
+      clearTimeout(this.debounceTimer);
       if (value.trim().length >= 2) {
         this.expand();
         this.debounceTimer = setTimeout(() => {
@@ -3229,9 +3066,7 @@ class SearchControl {
   expand() {
     closeAllOverlays('search');
     this._container.classList.add('expanded');
-    if (mapContainer) {
-      mapContainer.classList.add('orm-search-open');
-    }
+    mapContainer.classList.add('orm-search-open');
     this._updateBarButtons();
     syncSheetBackdrop();
   }
@@ -3240,9 +3075,7 @@ class SearchControl {
     // Starting a pending search would expand the panel again
     clearTimeout(this.debounceTimer);
     this._container.classList.remove('expanded');
-    if (mapContainer) {
-      mapContainer.classList.remove('orm-search-open');
-    }
+    mapContainer.classList.remove('orm-search-open');
     this._updateBarButtons();
     syncSheetBackdrop();
   }
@@ -3454,7 +3287,6 @@ class SearchControl {
       searchSource.setData(data);
     }
 
-    this._container.classList.toggle('has-results', results.length > 0);
     this._updateBarButtons();
   }
 
@@ -3652,7 +3484,7 @@ class LegendControl {
 
     this._button.onclick = () => this.toggleLegend();
 
-    this.legendContainer = createDomElement('div', 'legend-container', ormOverlayRoot || this._container);
+    this.legendContainer = createDomElement('div', 'legend-container', ormOverlayRoot);
     this.legendContainer.setAttribute('role', 'region');
     this.legendContainer.setAttribute('aria-label', 'Map legend');
 
@@ -3858,24 +3690,18 @@ class LegendControl {
 
   hideLegend() {
     this.legendContainer.classList.remove('open');
-    if (this._button) {
-      this._button.setAttribute('aria-expanded', 'false');
-    }
+    this._button.setAttribute('aria-expanded', 'false');
     syncSheetBackdrop();
   }
 
   showLegend() {
     closeAllOverlays('legend');
     this.legendContainer.classList.add('open');
-    if (this._button) {
-      this._button.setAttribute('aria-expanded', 'true');
-    }
+    this._button.setAttribute('aria-expanded', 'true');
     syncSheetBackdrop();
     this.updateLegend();
     requestAnimationFrame(() => {
-      if (this.legendMap) {
-        this.legendMap.resize();
-      }
+      this.legendMap.resize();
     });
   }
 
@@ -4037,10 +3863,8 @@ class LegendControl {
       }
     });
 
-    if (this.legendCountBadge) {
-      this.legendCountBadge.innerText = `${itemCount}`;
-      this.legendCountBadge.classList.toggle('d-none', itemCount === 0);
-    }
+    this.legendCountBadge.innerText = `${itemCount}`;
+    this.legendCountBadge.classList.toggle('d-none', itemCount === 0);
 
     const totalRows = rows.length;
     if (totalRows === 0) {
@@ -4068,10 +3892,8 @@ class LegendControl {
   }
 
   onRemove() {
-    if (this.legendContainer) {
-      removeDomElement(this.legendContainer);
-      this.legendContainer = null;
-    }
+    removeDomElement(this.legendContainer);
+    this.legendContainer = null;
     if (this._container) {
       removeDomElement(this._container);
       this._container = null;
@@ -4399,12 +4221,8 @@ map.addControl(legendControl, 'bottom-left');
 
 const syncCompassVisibility = () => {
   const active = Math.abs(map.getBearing()) >= 1 || map.getPitch() >= 1;
-  if (navigationControl._compass) {
-    navigationControl._compass.classList.toggle('orm-compass-active', active);
-  }
-  if (navigationControl._container) {
-    navigationControl._container.classList.toggle('orm-compass-visible', active);
-  }
+  navigationControl._compass.classList.toggle('orm-compass-active', active);
+  navigationControl._container.classList.toggle('orm-compass-visible', active);
 };
 
 const onMapRotate = bearing => {
@@ -5458,7 +5276,7 @@ function formatTimespan(timespan) {
 fetch(`${origin}/api/replication_timestamp`)
   .then(response => response.json())
   .then(source => {
-    if (aboutDataFreshness && source.import_timestamp && source.replication_timestamp) {
+    if (source.import_timestamp && source.replication_timestamp) {
       const importTimestamp = new Date(source.import_timestamp);
       const replicationTimestamp = new Date(source.replication_timestamp);
 
@@ -5474,14 +5292,12 @@ fetch(`${origin}/api/replication_timestamp`)
       const replAbbr = createDomElement('abbr', undefined, aboutDataFreshness);
       replAbbr.title = replicationTimestamp.toISOString();
       replAbbr.innerText = `${formatTimespan(replicationTimespan)} ago`;
-    } else if (aboutDataFreshness) {
+    } else {
       aboutDataFreshness.classList.add('d-none');
     }
   })
   .catch(error => {
-    if (aboutDataFreshness) {
-      aboutDataFreshness.classList.add('d-none');
-    }
+    aboutDataFreshness.classList.add('d-none');
     console.error('Error while fetching tile metadata', error);
   });
 
@@ -5534,38 +5350,6 @@ map.on('mouseout', () => {
   }
 });
 
-function closestPointOnLine(point, line) {
-  const lngLatPoint = maplibregl.LngLat.convert(point)
-  let {closest0, closest1} = line.map(maplibregl.LngLat.convert).reduce((acc, cur) => {
-    const d = lngLatPoint.distanceTo(cur)
-    if (acc.closest0 == null || d < lngLatPoint.distanceTo(acc.closest0)) {
-      return {closest0: cur, closest1: acc.closest0}
-    } else if (acc.closest1 == null || d < lngLatPoint.distanceTo(acc.closest1)) {
-      return {closest0: acc.closest0, closest1: cur}
-    } else {
-      return acc;
-    }
-  }, {closest0: null, closest1: null});
-
-  closest0 = closest0.toArray()
-  closest1 = closest1.toArray()
-  point = lngLatPoint.toArray()
-
-  if (closest0 == null && closest1 == null) {
-    return null;
-  } else if (closest1 == null) {
-    return closest0;
-  } else {
-    // project point onto line between closest0 and closest1
-    const abx = closest1[0] - closest0[0]
-    const aby = closest1[1] - closest0[1]
-    const acx = point[0] - closest0[0]
-    const acy = point[1] - closest0[1]
-    const coeff = (abx * acx + aby * acy) / (abx * abx + aby * aby)
-    return [closest0[0] + abx * coeff, closest0[1] + aby * coeff]
-  }
-}
-
 let popup = null;
 
 const isRailwayTrack = feature =>
@@ -5611,7 +5395,7 @@ map.on('idle', () => {
   }
 });
 
-// Point on the drawn track closest to a point on the screen
+// Point on a drawn line closest to a point on the screen
 function closestScreenPoint(feature, point) {
   const {type, coordinates} = feature.geometry;
   let closest = null;
@@ -5804,12 +5588,15 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turned = 
     return;
   }
 
+  const closest = ['LineString', 'MultiLineString'].includes(feature.geometry.type)
+    ? closestScreenPoint(feature, map.project(clickLngLat))
+    : null;
   const coordinates = turned
     ? turned.lngLat
     : feature.geometry.type === 'Point'
       ? feature.geometry.coordinates.slice()
-      : feature.geometry.type === 'LineString'
-        ? closestPointOnLine(clickLngLat, feature.geometry.coordinates)
+      : feature.geometry.type === 'LineString' && closest
+        ? map.unproject([closest.x, closest.y])
         : clickLngLat;
 
   const iconHeight = 20;
@@ -5839,7 +5626,7 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turned = 
     {direction, ...popupPlacement(popup)},
   );
   const content = popupContent(feature, abortController, {
-    trackSegment: isRailwayTrack(feature) ? closestScreenPoint(feature, map.project(clickLngLat))?.segment : null,
+    trackSegment: closest?.segment,
     overlapping: overlapping && {
       count: overlapping.count,
       onZoomIn: () => {
@@ -5898,11 +5685,7 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turned = 
       if (popup !== openedPopup) {
         return;
       }
-      const popupEl = openedPopup.getElement();
-      if (!popupEl || !mapContainer) {
-        return;
-      }
-      const rect = popupEl.getBoundingClientRect();
+      const rect = openedPopup.getElement().getBoundingClientRect();
       const bounds = mapContainer.getBoundingClientRect();
       const target = map.project(openedPopup.getLngLat());
 

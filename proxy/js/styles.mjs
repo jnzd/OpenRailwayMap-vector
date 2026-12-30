@@ -991,6 +991,11 @@ const railwayLineWidth = ["interpolate", ["exponential", 1.2], ["zoom"],
   16, railwayLineWidthForZoom({ main: 3.2, branch: 2.8, minor: 2, service: 1.9, yard: 1.6, transit: 2.2, inactive: 1.6 }),
 ];
 
+// Low zoom tracks stay visible until the high zoom tiles have loaded
+const lowZoomTracks = layer => layer.source.endsWith('_railway_line_low')
+  ? {...layer, maxzoom: 12, visibility: ['all', ['global-state', 'showLowZoomTracks'], layer.visibility]}
+  : layer;
+
 const railwayLine = (text, layers) => [
 
   // Tunnels
@@ -3006,7 +3011,7 @@ const layers = [
       {
         id: 'railway_line_main_low',
         minzoom: 0,
-        maxzoom: 12,
+        maxzoom: 7,
         source: 'standard_railway_line_low',
         sourceLayer: 'standard_railway_line_low',
         states: {
@@ -3033,12 +3038,12 @@ const layers = [
           ],
           colors.hover.main
         ],
-        visibility: ['all', ['global-state', 'showLowZoomTracks'], ['in', ['global-state', 'tracks'], ['literal', ['usage', 'radio', 'plain']]]],
+        visibility: ['in', ['global-state', 'tracks'], ['literal', ['usage', 'radio', 'plain']]],
       },
       {
         id: 'speed_low',
         minzoom: 0,
-        maxzoom: 12,
+        maxzoom: 7,
         source: 'speed_railway_line_low',
         sourceLayer: 'speed_railway_line_low',
         states: {
@@ -3050,12 +3055,12 @@ const layers = [
         ],
         color: speedColor,
         hoverColor: speedHoverColor,
-        visibility: ['all', ['global-state', 'showLowZoomTracks'], ['==', ['global-state', 'tracks'], 'speed']],
+        visibility: ['==', ['global-state', 'tracks'], 'speed'],
       },
       {
         id: 'train_protection_line_low_train_protection_construction',
         minzoom: 5,
-        maxzoom: 12,
+        maxzoom: 7,
         source: 'signals_railway_line_low',
         sourceLayer: 'signals_railway_line_low',
         states: {
@@ -3068,12 +3073,12 @@ const layers = [
         ],
         gapWidth: 2,
         color: trainProtectionColor(['get', 'train_protection_construction']),
-        visibility: ['all', ['global-state', 'showLowZoomTracks'], ['==', ['global-state', 'tracks'], 'train_protection']],
+        visibility: ['==', ['global-state', 'tracks'], 'train_protection'],
       },
       {
         id: 'train_protection_line_low',
         minzoom: 0,
-        maxzoom: 12,
+        maxzoom: 7,
         source: 'signals_railway_line_low',
         sourceLayer: 'signals_railway_line_low',
         states: {
@@ -3084,12 +3089,12 @@ const layers = [
           7, 2,
         ],
         color: trainProtectionColor(['get', 'train_protection0']),
-        visibility: ['all', ['global-state', 'showLowZoomTracks'], ['==', ['global-state', 'tracks'], 'train_protection']],
+        visibility: ['==', ['global-state', 'tracks'], 'train_protection'],
       },
       {
         id: 'electrification_line_low',
         minzoom: 0,
-        maxzoom: 12,
+        maxzoom: 7,
         source: 'electrification_railway_line_low',
         sourceLayer: 'electrification_railway_line_low',
         states: {
@@ -3105,12 +3110,12 @@ const layers = [
           'power', electrificationPowerColor('voltage', 'maximum_current'),
           colors.styles.standard.unknown,
         ],
-        visibility: ['all', ['global-state', 'showLowZoomTracks'], ['in', ['global-state', 'tracks'], ['literal', ['voltage_frequency', 'maximum_current', 'power']]]],
+        visibility: ['in', ['global-state', 'tracks'], ['literal', ['voltage_frequency', 'maximum_current', 'power']]],
       },
       {
         id: 'track_line_low',
         minzoom: 0,
-        maxzoom: 12,
+        maxzoom: 7,
         source: 'track_railway_line_low',
         sourceLayer: 'track_railway_line_low',
         states: {
@@ -3132,12 +3137,12 @@ const layers = [
           ],
           colors.styles.standard.unknown,
         ],
-        visibility: ['all', ['global-state', 'showLowZoomTracks'], ['in', ['global-state', 'tracks'], ['literal', ['gauge', 'loading_gauge', 'track_class', 'axle_load', 'metre_load', 'passenger_lines']]]],
+        visibility: ['in', ['global-state', 'tracks'], ['literal', ['gauge', 'loading_gauge', 'track_class', 'axle_load', 'metre_load', 'passenger_lines']]],
       },
       {
         id: 'operator_line_low',
         minzoom: 0,
-        maxzoom: 12,
+        maxzoom: 7,
         source: 'operator_railway_line_low',
         sourceLayer: 'operator_railway_line_low',
         states: {
@@ -3152,12 +3157,12 @@ const layers = [
           'owner', ['coalesce', ['get', 'owner_color'], 'gray'],
           'gray',
         ],
-        visibility: ['all', ['global-state', 'showLowZoomTracks'], ['in', ['global-state', 'tracks'], ['literal', ['operator', 'owner']]]],
+        visibility: ['in', ['global-state', 'tracks'], ['literal', ['operator', 'owner']]],
       },
       {
         id: 'route_line_low',
         minzoom: 0,
-        maxzoom: 12,
+        maxzoom: 7,
         source: 'route_railway_line_low',
         sourceLayer: 'route_railway_line_low',
         states: {
@@ -3171,7 +3176,7 @@ const layers = [
           0, 'gray',
           turboColorMap(['get', 'route_count'], 0, 25, 0.5),
         ],
-        visibility: ['all', ['global-state', 'showLowZoomTracks'], ['==', ['global-state', 'tracks'], 'routes']],
+        visibility: ['==', ['global-state', 'tracks'], 'routes'],
       },
 
       // Medium zooms
@@ -3699,7 +3704,7 @@ const layers = [
         color: gaugeColor('gauge2', 'gaugeint2'),
         visibility: ['==', ['global-state', 'tracks'], 'gauge'],
       },
-    ],
+    ].map(lowZoomTracks),
   ),
 
   // Track shown in the popup, below the labels
