@@ -30,6 +30,7 @@
     import * as maplibregl from './js/maplibre-gl-6.23.0/maplibre-gl.mjs';
     window.maplibregl = maplibregl;
   </script>
+  <script src="js/basemap.js" defer></script>
   <script src="js/ui.js" defer></script>
 
   <title>OpenRailwayMap</title>
@@ -115,10 +116,12 @@
             <div class="mb-3">
               <label for="backgroundPresetSelect" class="form-label">Background map source</label>
               <select id="backgroundPresetSelect" class="form-select form-select-sm mb-2" onchange="onBackgroundPresetChange(this.value)">
+                <option value="builtin">OpenRailwayMap</option>
                 <option value="osm">OpenStreetMap Standard (Raster)</option>
                 <option value="opentopomap">OpenTopoMap (Raster)</option>
                 <option value="custom">Custom URL…</option>
               </select>
+              <div id="backgroundCustomFields" hidden>
               <fieldset class="mb-2 orm-fieldset">
                 <legend class="visually-hidden">Background tile type</legend>
                 <div class="form-check form-check-inline">
@@ -135,6 +138,7 @@
               <small class="form-text text-body-secondary">
                 Use a <a href="https://wiki.openstreetmap.org/wiki/Raster_tile_providers" target="_blank" rel="noopener noreferrer">raster tile URL</a> (e.g. <code>https://tile.openstreetmap.org/{z}/{x}/{y}.png</code>) or a <a href="https://wiki.openstreetmap.org/wiki/Vector_tiles#Providers" target="_blank" rel="noopener noreferrer">vector style JSON URL</a>.
               </small>
+              </div>
             </div>
           </section>
 

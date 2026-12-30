@@ -28,7 +28,7 @@ describe('home page', () => {
   it('switching presets (light mode)', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    selectPresetOption('Infrastructure')
+    selectPresetOption('Rail network')
     cy.url().should('not.include', 'tracks=')
 
     cy.wait(3000)

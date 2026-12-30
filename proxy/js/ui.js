@@ -8,6 +8,7 @@ const backgroundPresetSelect = document.getElementById('backgroundPresetSelect')
 const backgroundTypeRasterControl = document.getElementById('backgroundTypeRaster');
 const backgroundTypeVectorControl = document.getElementById('backgroundTypeVector');
 const backgroundUrlControl = document.getElementById('backgroundUrl');
+const backgroundCustomFields = document.getElementById('backgroundCustomFields');
 const backgroundHillShadeControl = document.getElementById('backgroundHillShade');
 const stationLabelNameControl = document.getElementById('stationLabelName');
 const stationLabelReferenceControl = document.getElementById('stationLabelReference');
@@ -383,6 +384,10 @@ function viewSearchResultsOnMap(bounds) {
 
 // All presets are based on OpenStreetMap data, which is always credited
 const backgroundPresets = {
+  builtin: {
+    type: 'builtin',
+    url: null,
+  },
   osm: {
     type: 'raster',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -396,18 +401,16 @@ const backgroundPresets = {
 
 function findBackgroundPreset(type, url) {
   return Object.entries(backgroundPresets)
-    .find(([_, preset]) => preset.type === type && preset.url === url);
+    .find(([_, preset]) => preset.type === type && (type === 'builtin' || preset.url === url));
 }
 
 function syncBackgroundPresetSelect(type, url) {
   backgroundPresetSelect.value = findBackgroundPreset(type, url)?.[0] ?? 'custom';
+  syncBackgroundCustomFields();
 }
 
 function updateBackgroundAttribution() {
-  const attribution = findBackgroundPreset(
-    configuration.backgroundType ?? defaultConfiguration.backgroundType,
-    configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl,
-  )?.[1].attribution;
+  const attribution = findBackgroundPreset(currentBackgroundType(), currentBackgroundUrl())?.[1].attribution;
 
   attributionCaptionControl.setBackgroundAttribution(attribution?.text);
   aboutBackgroundCredit.classList.toggle('d-none', !attribution);
@@ -415,24 +418,48 @@ function updateBackgroundAttribution() {
   aboutBackgroundCreditLink.href = attribution?.url ?? '';
 }
 
-function syncConfigurationControls() {
-  const saturation = configuration.backgroundSaturation ?? defaultConfiguration.backgroundSaturation;
+// The tile type and URL only matter for a custom background map
+function syncBackgroundCustomFields() {
+  backgroundCustomFields.hidden = backgroundPresetSelect.value !== 'custom';
+}
+
+function currentBackgroundType() {
+  return configuration.backgroundType ?? defaultConfiguration.backgroundType;
+}
+
+function currentBackgroundUrl() {
+  return configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl;
+}
+
+// The built-in background map is designed to sit behind the railway lines, any other map is toned down by default
+function backgroundAppearance() {
+  const builtin = currentBackgroundType() === 'builtin';
+  return {
+    saturation: configuration.backgroundSaturation ?? (builtin ? 1.0 : 0.0),
+    opacity: configuration.backgroundOpacity ?? (builtin ? 1.0 : 0.35),
+  };
+}
+
+function syncBackgroundAppearanceControls() {
+  const { saturation, opacity } = backgroundAppearance();
   backgroundSaturationControl.value = saturation;
   backgroundSaturationValue.textContent = `${Math.round(saturation * 100)}%`;
-
-  const opacity = configuration.backgroundOpacity ?? defaultConfiguration.backgroundOpacity;
   backgroundOpacityControl.value = opacity;
   backgroundOpacityValue.textContent = `${Math.round(opacity * 100)}%`;
+}
+
+function syncConfigurationControls() {
+  syncBackgroundAppearanceControls();
 
   backgroundDarkInvertControl.checked = configuration.backgroundDarkInvert ?? defaultConfiguration.backgroundDarkInvert;
 
-  const backgroundType = configuration.backgroundType ?? defaultConfiguration.backgroundType;
-  if (backgroundType === 'raster') {
-    backgroundTypeRasterControl.checked = true;
-  } else {
+  const backgroundType = currentBackgroundType();
+  if (backgroundType === 'vector') {
     backgroundTypeVectorControl.checked = true;
+  } else {
+    backgroundTypeRasterControl.checked = true;
   }
-  const backgroundUrl = configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl;
+  const backgroundUrl = currentBackgroundUrl();
   backgroundUrlControl.value = backgroundUrl;
   syncBackgroundPresetSelect(backgroundType, backgroundUrl);
 
@@ -778,8 +805,8 @@ const globalMaxZoom = 20;
 
 const knownStyles = {
   standard: {
-    name: 'Infrastructure',
-    description: 'Track usage, stations, platforms, switches & POIs',
+    name: 'Rail network',
+    description: 'Main lines, branch lines, trams, yards & stations',
     style: {
       tracks: 'usage',
       stations: 'station',
@@ -1402,7 +1429,9 @@ function clamp(value, min, max) {
 }
 
 function buildBackgroundMapStyle() {
-  if ((configuration.backgroundType ?? defaultConfiguration.backgroundType) === 'raster') {
+  if (currentBackgroundType() === 'builtin') {
+    return basemapStyle(selectedTheme, configuredLanguage(), !stationLabelsVisible);
+  } else if (currentBackgroundType() === 'raster') {
     return {
       name: 'Background map',
       version: 8,
@@ -1417,20 +1446,36 @@ function buildBackgroundMapStyle() {
         background_map: {
           type: 'raster',
           tiles: [
-            configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl,
+            currentBackgroundUrl(),
           ],
           tileSize: 256,
         },
       },
     };
   } else {
-    return configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl;
+    return currentBackgroundUrl();
   }
 }
 
 function updateBackgroundMapStyle() {
   backgroundMap.setStyle(buildBackgroundMapStyle());
   updateBackgroundAttribution();
+}
+
+// The built-in background map has its own colors per theme, and labels in the configured language
+function refreshBuiltinBackgroundMap() {
+  if (currentBackgroundType() === 'builtin') {
+    updateBackgroundMapStyle();
+  }
+}
+
+function syncBackgroundPlaceLabels() {
+  stationLabelsVisible = styleControl.getCurrentStyle().stations !== 'none';
+  if (currentBackgroundType() === 'builtin') {
+    basemapPlaceLayers
+      .filter(id => backgroundMap.getLayer(id))
+      .forEach(id => backgroundMap.setLayoutProperty(id, 'visibility', stationLabelsVisible ? 'none' : 'visible'));
+  }
 }
 
 function onBackgroundSaturationInput(rawValue) {
@@ -1454,24 +1499,29 @@ function onBackgroundDarkInvertChange(enabled) {
 
 function onBackgroundPresetChange(presetKey) {
   const preset = backgroundPresets[presetKey];
+  syncBackgroundCustomFields();
   if (!preset) {
     backgroundUrlControl.focus();
     return;
   }
   updateConfiguration('backgroundType', preset.type);
-  updateConfiguration('backgroundUrl', preset.url);
+  if (preset.url) {
+    updateConfiguration('backgroundUrl', preset.url);
+    backgroundUrlControl.value = preset.url;
+  }
   if (preset.type === 'raster') {
     backgroundTypeRasterControl.checked = true;
-  } else {
-    backgroundTypeVectorControl.checked = true;
   }
-  backgroundUrlControl.value = preset.url;
+  syncBackgroundAppearanceControls();
+  updateBackgroundMapContainer();
   updateBackgroundMapStyle();
 }
 
 function onBackgroundTypeChange(type) {
   updateConfiguration('backgroundType', type);
   syncBackgroundPresetSelect(type, backgroundUrlControl.value);
+  syncBackgroundAppearanceControls();
+  updateBackgroundMapContainer();
   updateBackgroundMapStyle();
 }
 
@@ -1481,7 +1531,10 @@ function onBackgroundUrlChange(url) {
     return;
   }
   updateConfiguration('backgroundUrl', trimmed);
-  syncBackgroundPresetSelect(configuration.backgroundType ?? defaultConfiguration.backgroundType, trimmed);
+  updateConfiguration('backgroundType', backgroundTypeVectorControl.checked ? 'vector' : 'raster');
+  syncBackgroundPresetSelect(currentBackgroundType(), trimmed);
+  syncBackgroundAppearanceControls();
+  updateBackgroundMapContainer();
   updateBackgroundMapStyle();
 }
 
@@ -1505,17 +1558,20 @@ function onStationLabelChange(stationlabel) {
 function disableLocalization() {
   updateConfiguration('localization', 'disabled');
   languageControl.selectLanguage(configuredLanguage());
+  refreshBuiltinBackgroundMap();
 }
 
 function automaticLocalization() {
   updateConfiguration('localization', 'automatic');
   languageControl.selectLanguage(configuredLanguage());
+  refreshBuiltinBackgroundMap();
 }
 
 function customLocalization(language) {
   updateConfiguration('localization', 'custom');
   updateConfiguration('localizationCustomLanguage', language);
   languageControl.selectLanguage(configuredLanguage());
+  refreshBuiltinBackgroundMap();
 }
 
 function onDiagnosticsChange(diagnostics) {
@@ -1549,14 +1605,18 @@ function onThemeChange(theme) {
 function updateTheme() {
   const resolvedTheme = resolveTheme(configuration.theme ?? defaultConfiguration.theme);
 
+  const themeChanged = selectedTheme !== resolvedTheme;
   selectedTheme = resolvedTheme;
 
   document.documentElement.setAttribute('data-bs-theme', resolvedTheme);
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', resolvedTheme === 'dark' ? '#1c2026' : '#ffffff');
+    themeColorMeta.setAttribute('content', resolvedTheme === 'dark' ? '#1b2433' : '#ffffff');
   }
 
   updateBackgroundMapContainer();
+  if (themeChanged) {
+    refreshBuiltinBackgroundMap();
+  }
 
   updateGlobalMapState({ theme: resolvedTheme });
 
@@ -1598,9 +1658,10 @@ function onFutureInfrastructureChange(futureInfrastructure) {
 }
 
 function updateBackgroundMapContainer() {
-  const saturation = clamp(configuration.backgroundSaturation ?? defaultConfiguration.backgroundSaturation, 0.0, 1.0);
-  const opacity = clamp(configuration.backgroundOpacity ?? defaultConfiguration.backgroundOpacity, 0.0, 1.0);
-  const darkInvert = (configuration.backgroundDarkInvert ?? defaultConfiguration.backgroundDarkInvert) && selectedTheme === 'dark';
+  const appearance = backgroundAppearance();
+  const saturation = clamp(appearance.saturation, 0.0, 1.0);
+  const opacity = clamp(appearance.opacity, 0.0, 1.0);
+  const darkInvert = currentBackgroundType() !== 'builtin' && (configuration.backgroundDarkInvert ?? defaultConfiguration.backgroundDarkInvert) && selectedTheme === 'dark';
   const invertFilter = darkInvert ? 'invert(1) hue-rotate(180deg) ' : '';
   backgroundMapContainer.style.filter = `${invertFilter}saturate(${saturation}) opacity(${opacity})`;
 }
@@ -1863,18 +1924,16 @@ async function generateImage(maps, ids) {
 }
 
 const defaultConfiguration = {
-  backgroundSaturation: 0.0,
-  backgroundOpacity: 0.35,
   backgroundDarkInvert: false,
   backgroundHillShade: false,
-  backgroundType: 'raster',
+  backgroundType: 'builtin',
   backgroundUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   theme: 'system',
   historicalInfrastructure: 'openhistoricalmap',
   futureInfrastructure: 'construction-proposed',
   editor: 'id',
   view: {},
-  stationLowZoomLabel: 'label',
+  stationLowZoomLabel: 'name',
   localization: 'automatic',
   legendConfiguration: 'all',
   legendCountry: null,
@@ -1886,6 +1945,9 @@ configuration = migrateConfiguration(localStorage, configuration);
 let selectedTheme = resolveTheme(configuration.theme ?? defaultConfiguration.theme);
 
 let {style: selectedStyle, date: selectedDate} = determineParametersFromHash(window.location.hash)
+
+// The background map labels places only when the railway map does not label stations
+let stationLabelsVisible = (selectedStyle.stations ?? 'station') !== 'none';
 
 const initialHashView = determineZoomCenterFromHash(window.location.hash);
 const initialZoom = initialHashView.zoom ?? (configuration.view || defaultConfiguration.view)?.zoom ?? 0;
@@ -2034,6 +2096,7 @@ function addLanguageToSupportedSources(style, language) {
 }
 
 function onStyleChange() {
+  syncBackgroundPlaceLabels();
   legendControl.updateLegend()
   onPageParametersChange();
 }
@@ -2219,7 +2282,7 @@ class StyleControl {
 
     const presetHeader = createDomElement('div', 'orm-popover-header', presetMenu);
     const presetHeaderTitle = createDomElement('span', undefined, presetHeader);
-    presetHeaderTitle.innerText = 'Map Presets';
+    presetHeaderTitle.innerText = 'Choose a map';
     const presetCloseBtn = createDomElement('button', 'btn-close orm-popover-close', presetHeader);
     presetCloseBtn.type = 'button';
     presetCloseBtn.setAttribute('aria-label', 'Close map presets');
@@ -2304,14 +2367,14 @@ class StyleControl {
 
     const layersHeader = createDomElement('div', 'orm-popover-header', layersPanel);
     const layersHeaderTitle = createDomElement('span', undefined, layersHeader);
-    layersHeaderTitle.innerText = 'Map Layers';
+    layersHeaderTitle.innerText = 'Layers on this map';
 
     const layersHeaderActions = createDomElement('div', 'orm-popover-header-actions', layersHeader);
 
     this._resetToDefaultBtn = createDomElement('button', 'orm-layer-bulk-btn', layersHeaderActions);
     this._resetToDefaultBtn.type = 'button';
     this._resetToDefaultBtn.innerText = 'Reset';
-    this._resetToDefaultBtn.title = 'Reset to Infrastructure preset';
+    this._resetToDefaultBtn.title = 'Reset to the Rail network map';
     this._resetToDefaultBtn.onclick = e => {
       e.stopPropagation();
       this.selectPreset('standard');
@@ -2978,12 +3041,18 @@ class SearchControl {
       }
     };
 
+    const brand = createDomElement('button', 'orm-brand', bar);
+    brand.type = 'button';
+    brand.title = 'About OpenRailwayMap';
+    brand.setAttribute('aria-label', 'About OpenRailwayMap');
+    brand.onclick = () => showAbout();
+
     const leadingIcon = createDomElement('span', 'orm-search-leading-icon', bar);
     leadingIcon.setAttribute('aria-hidden', 'true');
 
     this._input = createDomElement('input', 'orm-search-input', bar);
     this._input.type = 'search';
-    this._input.placeholder = 'Search stations, refs… (/)';
+    this._input.placeholder = 'Find a station or reference';
     this._input.setAttribute('aria-label', 'Search railway stations or references');
     this._input.autocomplete = 'off';
     this._input.onfocus = () => {
@@ -3028,12 +3097,11 @@ class SearchControl {
       this._input.focus();
     };
 
-    this._toggleBtn = createDomElement('button', 'orm-search-bar-btn', bar);
+    this._toggleBtn = createDomElement('button', 'orm-search-bar-btn orm-search-toggle', bar);
     this._toggleBtn.type = 'button';
     this._toggleBtn.title = 'Expand or collapse search panel';
     this._toggleBtn.setAttribute('aria-label', 'Expand or collapse search panel');
     this._toggleBtn.setAttribute('aria-expanded', 'false');
-    this._toggleBtn.innerText = '▾';
     this._toggleBtn.onclick = () => {
       if (this._container.classList.contains('expanded')) {
         this.collapse();
@@ -3155,7 +3223,6 @@ class SearchControl {
     this._clearBtn.classList.toggle('d-none', !hasContent);
     const expanded = this._container.classList.contains('expanded');
     this._toggleBtn.setAttribute('aria-expanded', String(expanded));
-    this._toggleBtn.innerText = expanded ? '▴' : '▾';
   }
 
   expand() {

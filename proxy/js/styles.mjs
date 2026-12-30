@@ -50,88 +50,88 @@ const themeSwitch = (light, dark) =>
 
 const colors = {
   text: {
-    main: themeSwitch('black', 'white'),
-    halo: themeSwitch('white', 'black'),
+    main: themeSwitch('#16233d', '#e8edf6'),
+    halo: themeSwitch('white', '#1c2532'),
   },
-  halo: themeSwitch('white', '#333'),
+  halo: themeSwitch('white', '#1c2532'),
   haloInverted: themeSwitch('white', '#888'),
   iconHalo: themeSwitch('white', '#ccc'),
-  casing: themeSwitch('white', '#333'),
+  casing: themeSwitch('white', '#1c2532'),
   hover: {
     main: themeSwitch('#ff0000', '#ff0000'),
     // High speed lines and 25kV are the hover color by default
     alternative: themeSwitch('#ffc107', '#ffc107'),
-    textHalo: themeSwitch('yellow', '#000'),
+    textHalo: themeSwitch('#ffd84d', '#6b5200'),
     textHaloInverted: themeSwitch('yellow', '#a6a600'),
     iconHalo: themeSwitch('yellow', '#E7E700'),
   },
   railwayLine: {
-    text: themeSwitch('#585858', '#ccc'),
+    text: themeSwitch('#4a5466', '#c3cad6'),
   },
   route: themeSwitch('hsla(312, 100%, 50%, 0.6)', 'hsla(312, 100%, 50%, 0.6)'),
   selection: {
-    main: themeSwitch('#0091ff', '#38c6ff'),
-    casing: themeSwitch('white', '#111'),
+    main: themeSwitch('#1f4690', '#7fa8ff'),
+    casing: themeSwitch('#ffd84d', '#ffd84d'),
   },
   styles: {
     standard: {
-      main: themeSwitch('#ff8100', '#ff8100'),
-      highspeed: themeSwitch('#ff0c00', '#ff0c00'),
-      branch: themeSwitch('#c4b600', '#c4b600'),
-      narrowGauge: themeSwitch('#c0da00', '#c0da00'),
-      no_usage: themeSwitch('#000000', '#000000'),
-      disused: themeSwitch('#70584d', '#70584d'),
-      tourism: themeSwitch('#5b4d70', '#5b4d70'),
-      military: themeSwitch('#764765', '#764765'),
-      test: themeSwitch('#3d634e', '#3d634e'),
-      abandoned: themeSwitch('#7f6a62', '#7f6a62'),
+      main: themeSwitch('#e8630a', '#ff8a3d'),
+      highspeed: themeSwitch('#c4122f', '#ff4d5e'),
+      branch: themeSwitch('#8a8f1c', '#c3c84a'),
+      narrowGauge: themeSwitch('#a9b52b', '#dce36a'),
+      no_usage: themeSwitch('#2f3947', '#c3cad6'),
+      disused: themeSwitch('#8b776d', '#9c8a80'),
+      tourism: themeSwitch('#6b5590', '#a890d0'),
+      military: themeSwitch('#764765', '#b98aa8'),
+      test: themeSwitch('#3d634e', '#86b39a'),
+      abandoned: themeSwitch('#9a877d', '#9c8a80'),
       razed: themeSwitch('#94847e', '#94847e'),
-      tram: themeSwitch('#d877b8', '#d877b8'),
-      subway: themeSwitch('#0300c3', '#0300c3'),
-      light_rail: themeSwitch('#00bd14', '#00bd14'),
-      monorail: themeSwitch('#00bd8b', '#00bd8b'),
+      tram: themeSwitch('#b4659b', '#d58bbe'),
+      subway: themeSwitch('#1f3fa8', '#7e9bff'),
+      light_rail: themeSwitch('#1e8a4c', '#4cc584'),
+      monorail: themeSwitch('#0e8f86', '#3cc9be'),
       miniature: themeSwitch('#7d7094', '#7d7094'),
-      funicular: themeSwitch('#d87777', '#d87777'),
-      siding: themeSwitch('#000000', '#000000'),
-      crossover: themeSwitch('#000000', '#000000'),
-      yard: themeSwitch('#000000', '#000000'),
+      funicular: themeSwitch('#c25b5b', '#e88a8a'),
+      siding: themeSwitch('#5a6474', '#8a95a8'),
+      crossover: themeSwitch('#5a6474', '#8a95a8'),
+      yard: themeSwitch('#7b8594', '#717d91'),
       interlocking: themeSwitch('#7300ff', '#ddc3ff'),
-      spur: themeSwitch('#87491d', '#87491d'),
-      industrial: themeSwitch('#87491d', '#87491d'),
-      ferry: themeSwitch('#1e81b0', '#1e81b0'),
-      unknown: themeSwitch('#000000', '#000000'),
+      spur: themeSwitch('#8a5a36', '#c08a5e'),
+      industrial: themeSwitch('#8a5a36', '#c08a5e'),
+      ferry: themeSwitch('#3e8bb5', '#5fafd8'),
+      unknown: themeSwitch('#2f3947', '#c3cad6'),
       casing: {
-        railway: themeSwitch('#ffffff', '#ffffff'),
-        bridge: themeSwitch('#000000', '#ddd'),
+        railway: themeSwitch('#ffffff', '#1c2532'),
+        bridge: themeSwitch('#3b4557', '#aeb8c8'),
       },
-      tunnelCover: themeSwitch('rgba(255, 255, 255, 50%)', 'rgba(0, 0, 0, 25%)'),
+      tunnelCover: themeSwitch('rgba(255, 255, 255, 50%)', 'rgba(14, 20, 29, 45%)'),
       // TODO polygon POI style
       turntable: {
-        fill: themeSwitch('#ababab', '#ababab'),
-        casing: themeSwitch('#808080', '#808080'),
+        fill: themeSwitch('#c3c9d2', '#3f4a5c'),
+        casing: themeSwitch('#8a94a3', '#717d91'),
       },
-      stationsText: themeSwitch('blue', '#bdcfff'),
-      yardText: themeSwitch('#87491D', '#ffa35f'),
-      tramStopText: themeSwitch('#D877B8', '#f8c7e8'),
-      lightRailText: themeSwitch('#0e5414', '#83ea8f'),
+      stationsText: themeSwitch('#16233d', '#e8edf6'),
+      yardText: themeSwitch('#7a4f2f', '#d9a97f'),
+      tramStopText: themeSwitch('#8f4a79', '#e2afd0'),
+      lightRailText: themeSwitch('#17653a', '#8fe0b3'),
       monorailText: themeSwitch('#00674d', '#5fffd7'),
-      miniatureText: themeSwitch('#503285', '#503285'),
-      funicularText: themeSwitch('#d75656', '#daa3a3'),
-      defaultText: themeSwitch('#616161', '#d2d2d2'),
+      miniatureText: themeSwitch('#503285', '#b9a3e6'),
+      funicularText: themeSwitch('#a34545', '#eab0b0'),
+      defaultText: themeSwitch('#5d6878', '#a9b3c4'),
       past: themeSwitch('#535353', '#dadada'),
       future: themeSwitch('#fff732', '#fffdcc'),
       signalBox: {
-        text: themeSwitch('#404040', '#bfffb3'),
-        halo: themeSwitch('#bfffb3', '#404040'),
+        text: themeSwitch('#17653a', '#bfffb3'),
+        halo: themeSwitch('#ffffff', '#1c2532'),
       },
       track: {
         text: themeSwitch('white', 'white'),
-        halo: themeSwitch('black', 'black'),
+        halo: themeSwitch('#16233d', '#26334b'),
         hover: themeSwitch('yellow', 'yellow'),
       },
       platformEdge: {
         text: themeSwitch('white', 'white'),
-        halo: themeSwitch('blue', '#00298d'),
+        halo: themeSwitch('#1f4690', '#2b56a8'),
         hover: themeSwitch('yellow', 'yellow'),
       },
       switch: {
@@ -139,15 +139,17 @@ const colors = {
         localOperated: themeSwitch('#005129', '#85f5bd'),
         resetting: themeSwitch('#414925', '#bdc2ab'),
       },
-      symbols: themeSwitch('black', 'white'),
-      platform: themeSwitch('#aaa', '#aaa'),
-      stationAreaGroup: themeSwitch('black', 'white'),
+      symbols: themeSwitch('#16233d', '#e8edf6'),
+      platform: themeSwitch('#c3c9d2', '#3f4a5c'),
+      // Station outlines stay neutral, so that the tracks inside keep their own color
+      stationArea: themeSwitch('#4a6496', '#8fa8dc'),
+      stationAreaGroup: themeSwitch('#5d6878', '#8a95a8'),
       levelCrossing: 'red',
-      plain: themeSwitch('#666', '#ccc'),
+      plain: themeSwitch('#5a6474', '#c3cad6'),
     },
   },
   km: {
-    text: themeSwitch('hsl(268, 100%, 40%)', 'hsl(268, 5%, 86%)'),
+    text: themeSwitch('#5c3fa0', '#cfc4ea'),
   },
   signals: {
     direction: themeSwitch('#a8d8bcff', '#a8d8bcff'),
@@ -160,7 +162,8 @@ const colors = {
 
 const font = {
   regular: [
-    // Bundled as web font
+    // Bundled as web fonts, Noto Sans covers the scripts that Barlow does not have
+    'Barlow-Semi-Condensed-Regular',
     'Noto-Sans-Regular',
     // Fall back system fonts
     'Helvetica-Neue',
@@ -169,7 +172,8 @@ const font = {
     'sans-serif',
   ],
   bold: [
-    // Bundled as web font
+    // Bundled as web fonts
+    'Barlow-Semi-Condensed-SemiBold',
     'Noto-Sans-Bold',
     // Fall back system fonts
     'Helvetica-Neue-Bold',
@@ -177,8 +181,19 @@ const font = {
     'Helvetica-Bold',
     'sans-serif-Bold',
   ],
+  medium: [
+    // Bundled as web fonts
+    'Barlow-Semi-Condensed-Medium',
+    'Noto-Sans-Regular',
+    // Fall back system fonts
+    'Helvetica-Neue',
+    'Arial',
+    'Helvetica',
+    'sans-serif',
+  ],
   italic: [
-    // Bundled as web font
+    // Bundled as web fonts
+    'Barlow-Semi-Condensed-MediumItalic',
     'Noto-Sans-Italic',
     // Fall back system fonts
     'Helvetica-Neue-Italic',
@@ -195,6 +210,13 @@ const font = {
   ],
 }
 
+// Latin characters present in Barlow Semi Condensed, other characters fall through to Noto Sans
+const barlowUnicodeRange = [
+  'U+0020-007E', 'U+00A0-0113', 'U+0116-012B', 'U+012D-0131', 'U+0133-0137', 'U+0139-013E', 'U+0140-0148',
+  'U+014A-014D', 'U+014F-017E', 'U+0218-021B', 'U+1E80-1E85', 'U+1EA0-1EF9', 'U+2013-2014', 'U+2018-201A',
+  'U+201C-201E', 'U+2026', 'U+2039-203A',
+];
+
 const turntable_casing_width = 2;
 
 const trainProtectionColor = field => ['case',
@@ -207,8 +229,22 @@ const trainProtectionColor = field => ['case',
 ];
 
 const railway_casing_add = 0.85;
-const bridge_casing_add = 1.25;
+const bridge_casing_add = 0.8;
 const dashed_casing_gap = 0.1;
+
+const stationTextSize = ['match', ['get', 'station_size'],
+  'large', 15,
+  'normal', 13,
+  12,
+];
+
+// Leaves room between a station label and its ring, more to the sides than above and below
+const stationLabelOffset = ['literal', [
+  'top', [0, 0.35],
+  'bottom', [0, -0.35],
+  'left', [0.75, 0],
+  'right', [-0.75, 0],
+]];
 
 // Priority order for station symbol placement (lower = higher priority)
 const stationSortKey = ['+',
@@ -309,6 +345,7 @@ const stationName = ['case',
 
 const stationFont = ['case',
   ['in', ['get', 'state'], ['literal', ['construction', 'proposed']]], ['literal', font.italic],
+  ['==', ['get', 'station'], 'tram'], ['literal', font.medium],
   ['literal', font.bold],
 ];
 
@@ -885,9 +922,9 @@ const searchResults = {
   source: 'search',
   paint: {
     'circle-radius': 8,
-    'circle-color': 'rgba(183, 255, 0, 0.7)',
-    'circle-stroke-width': 2,
-    'circle-stroke-color': 'black',
+    'circle-color': '#ffd84d',
+    'circle-stroke-width': 2.5,
+    'circle-stroke-color': '#16233d',
   },
 };
 
@@ -919,6 +956,40 @@ const duplicateLayersForDashStates = ({ id, states, ...rest }) => {
     ),
   ]
 }
+
+// Widths follow the importance of the line. Zoom 8 must match the medium zooms.
+const railwayLineWidthMedium = ['match', ['get', 'usage'],
+  'branch', 1.6,
+  2.2,
+];
+
+const railwayLineWidthForZoom = ({ main, branch, minor, service, yard, transit, inactive }) =>
+  ['match', ['get', 'state'],
+    'razed', inactive,
+    'abandoned', inactive,
+    'disused', inactive,
+    ['match', ['get', 'feature'],
+      'rail', ['match', ['get', 'usage'],
+        'main', main,
+        'branch', branch,
+        'industrial', minor,
+        'test', minor,
+        'military', minor,
+        ['match', ['get', 'service'],
+          'yard', yard,
+          service,
+        ],
+      ],
+      'ferry', minor,
+      transit,
+    ],
+  ];
+
+const railwayLineWidth = ["interpolate", ["exponential", 1.2], ["zoom"],
+  8, railwayLineWidthForZoom({ main: 2.2, branch: 1.6, minor: 1.1, service: 0.8, yard: 0.5, transit: 1.5, inactive: 1.1 }),
+  14, railwayLineWidthForZoom({ main: 2.4, branch: 1.9, minor: 1.4, service: 1.2, yard: 0.9, transit: 1.7, inactive: 1.3 }),
+  16, railwayLineWidthForZoom({ main: 3.2, branch: 2.8, minor: 2, service: 1.9, yard: 1.6, transit: 2.2, inactive: 1.6 }),
+];
 
 const railwayLine = (text, layers) => [
 
@@ -1398,7 +1469,7 @@ const railwayLine = (text, layers) => [
         'symbol-placement': 'line',
         'text-field': text,
         'text-font': font.bold,
-        'text-size': 11,
+        'text-size': 12.5,
         'text-padding': 10,
         'text-max-width': 5,
         'symbol-spacing': ['interpolate', ["exponential", .5], ['zoom'],
@@ -1903,7 +1974,7 @@ const historicalRailwayLine = (text, layers) => [
       'symbol-placement': 'line',
       'text-field': text,
       'text-font': font.bold,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 10,
       'text-max-width': 5,
       'symbol-spacing': 400,
@@ -1937,7 +2008,7 @@ const railwayKmText = {
       ['get', 'pos'],
     ],
     'text-font': font.monospaceBold,
-    'text-size': 11,
+    'text-size': 12.5,
   },
 };
 
@@ -2101,7 +2172,7 @@ const routeText = {
     'symbol-placement': 'line',
     'text-field': ['coalesce', ['get', 'label'], ''],
     'text-font': font.bold,
-    'text-size': 11,
+    'text-size': 12.5,
     'text-padding': 10,
     'text-max-width': 5,
     'symbol-spacing': 200,
@@ -2358,15 +2429,15 @@ const layers = [
           ['==', ['get', 'station'], 'miniature'], colors.styles.standard.miniature,
           ['==', ['get', 'station'], 'funicular'], colors.styles.standard.funicular,
           ['==', ['get', 'station'], 'tram'], colors.styles.standard.tram,
-          colors.styles.standard.main,
+          colors.styles.standard.stationArea,
         ],
         'operator', ['coalesce', ['get', 'operator_color'], 'gray'],
         'owner', ['coalesce', ['get', 'owner_color'], 'gray'],
         'black'
       ],
       'fill-opacity': ['case',
-        ['boolean', ['feature-state', 'hover'], false], 0.3,
-        0.2,
+        ['boolean', ['feature-state', 'hover'], false], 0.22,
+        0.1,
       ],
     },
     layout: {
@@ -2405,7 +2476,7 @@ const layers = [
           ['==', ['get', 'station'], 'miniature'], colors.styles.standard.miniature,
           ['==', ['get', 'station'], 'funicular'], colors.styles.standard.funicular,
           ['==', ['get', 'station'], 'tram'], colors.styles.standard.tram,
-          colors.styles.standard.main,
+          colors.styles.standard.stationArea,
         ],
         'operator', ['case',
           ['boolean', ['feature-state', 'hover'], false], colors.hover.main,
@@ -2418,12 +2489,12 @@ const layers = [
         'black'
       ],
       'line-opacity': ['match', ['get', 'feature'],
-        'yard', 0.2,
-        0.3,
+        'yard', 0.15,
+        0.45,
       ],
       'line-width': ['match', ['get', 'feature'],
-        'yard', 6,
-        2,
+        'yard', 4,
+        1,
       ],
       'line-dasharray': ['match', ['get', 'state'],
         'disused', ['literal', disused_dasharray],
@@ -2943,7 +3014,7 @@ const layers = [
         },
         width: ["interpolate", ["exponential", 1.2], ["zoom"],
           0, 0.5,
-          7, 2,
+          7, 2.2,
         ],
         color: ['match', ['global-state', 'tracks'],
           'usage', ['case',
@@ -3116,7 +3187,7 @@ const layers = [
           construction: construction_dasharray,
           proposed: proposed_dasharray,
         },
-        width: 2,
+        width: railwayLineWidthMedium,
         filter: ['case',
           ['in', ['global-state', 'tracks'], ['literal', ['speed', 'gauge', 'loading_gauge', 'track_class', 'axle_load', 'metre_load', 'passenger_lines']]], ['!=', ['get', 'feature'], 'ferry'],
           true,
@@ -3248,65 +3319,7 @@ const layers = [
           ['in', ['global-state', 'tracks'], ['literal', ['speed', 'loading_gauge', 'track_class', 'axle_load', 'metre_load']]], ['!=', ['get', 'feature'], 'ferry'],
           true,
         ],
-        width: ["interpolate", ["exponential", 1.2], ["zoom"],
-          8, ['match', ['get', 'state'],
-            'razed', 1.5,
-            'abandoned', 1.5,
-            'disused', 1.5,
-            ['match', ['get', 'feature'],
-              'rail', ['match', ['get', 'usage'],
-                'main', 2,
-                'branch', 2,
-                'industrial', 1.5,
-                'test', 1.5,
-                'military', 1.5,
-                ['match', ['get', 'service'],
-                  'yard', 1,
-                  1.5,
-                ],
-              ],
-              'ferry', 2,
-              2,
-            ],
-          ],
-          14, ['match', ['get', 'state'],
-            'razed', 1.5,
-            'abandoned', 1.5,
-            'disused', 1.5,
-            ['match', ['get', 'feature'],
-              'rail', ['match', ['get', 'usage'],
-                'main', 2,
-                'branch', 2,
-                'industrial', 1.5,
-                'test', 1.5,
-                'military', 1.5,
-                ['match', ['get', 'service'],
-                  'yard', 1,
-                  1.5,
-                ],
-              ],
-              'ferry', 2,
-              2,
-            ],
-          ],
-          16, ['match', ['get', 'state'],
-            'razed', 1.5,
-            'abandoned', 1.5,
-            'disused', 1.5,
-            ['match', ['get', 'feature'],
-              'rail', ['match', ['get', 'usage'],
-                'main', 3,
-                'branch', 3,
-                'industrial', 2,
-                'test', 2,
-                'military', 2,
-                2,
-              ],
-              'ferry', 2,
-              2,
-            ],
-          ],
-        ],
+        width: railwayLineWidth,
         color: ['match', ['global-state', 'tracks'],
           'usage', ['match', ['get', 'state'],
             'razed', colors.styles.standard.razed,
@@ -3897,7 +3910,7 @@ const layers = [
       ],
       'text-field': '{ref}',
       'text-font': font.bold,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 6,
       'text-max-width': 5,
       'text-offset': [0, 1],
@@ -4110,11 +4123,11 @@ const layers = [
         '',
       ],
       'text-font': font.bold,
-      'text-size': 11,
+      'text-size': stationTextSize,
       'text-padding': 6,
       'text-max-width': 8,
       'text-optional': false,
-      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+      'text-variable-anchor-offset': stationLabelOffset,
     },
   },
   {
@@ -4204,11 +4217,11 @@ const layers = [
         '',
       ],
       'text-font': font.bold,
-      'text-size': 11,
+      'text-size': stationTextSize,
       'text-padding': 6,
       'text-max-width': 8,
       'text-optional': false,
-      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+      'text-variable-anchor-offset': stationLabelOffset,
     },
   },
 
@@ -4269,6 +4282,11 @@ const layers = [
         ],
         'symbol-z-order': 'source',
         'icon-overlap': 'always',
+        'icon-size': ['interpolate', ['linear'], ['zoom'],
+          10, 0.6,
+          15, 0.7,
+          18, 1,
+        ],
       },
     },
   ),
@@ -4296,7 +4314,7 @@ const layers = [
       'symbol-z-order': 'source',
       'text-field': ['coalesce', ['get', 'ref'], ''],
       'text-font': font.regular,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 15,
       'text-offset': [0, 1.5],
     },
@@ -4343,7 +4361,7 @@ const layers = [
       'symbol-z-order': 'source',
       'text-field': ['coalesce', ['get', 'ref'], ''],
       'text-font': font.regular,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 15,
       'text-offset': [0, 1.5],
     },
@@ -4663,7 +4681,7 @@ const layers = [
         ['case', ['==', ['get', 'caption'], null], '', ['get', 'caption']], {'text-font': ['literal', font.italic]},
       ],
       'text-font': font.regular,
-      'text-size': 9,
+      'text-size': 10.5,
       'text-anchor': ['case',
         ['==', ['global-state', 'pitched'], false], 'top',
         'bottom',
@@ -4734,7 +4752,7 @@ const layers = [
       ],
       'text-field': '{name}',
       'text-font': font.regular,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 10,
     },
   },
@@ -4761,7 +4779,7 @@ const layers = [
       ],
       'text-field': '{name}',
       'text-font': font.regular,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 10,
       'symbol-placement': 'line',
     },
@@ -4791,7 +4809,7 @@ const layers = [
       'symbol-placement': 'line',
       'text-field': '{ref}',
       'text-font': font.bold,
-      'text-size': 10,
+      'text-size': 11.5,
       'text-padding': 10,
     },
   },
@@ -4836,7 +4854,7 @@ const layers = [
       'icon-image': 'sdf:general/subway-entrance',
       'text-field': '{label}',
       'text-font': font.regular,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 15,
       'text-offset': [0, 1.5],
       'text-optional': true,
@@ -4879,7 +4897,7 @@ const layers = [
       'symbol-placement': 'line',
       'text-field': '{track_ref}',
       'text-font': font.bold,
-      'text-size': 10,
+      'text-size': 11.5,
       'text-padding': 10,
     },
   },
@@ -4950,7 +4968,7 @@ const layers = [
       'symbol-z-order': 'source',
       'text-field': ['coalesce', ['get', 'ref'], ''],
       'text-font': font.regular,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 15,
       'text-offset': [0, 1.5],
       'text-optional': true,
@@ -5007,7 +5025,7 @@ const layers = [
       ],
       'text-field': '{ref}',
       'text-font': font.bold,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-offset': ['literal', [0, 1]],
     }
   },
@@ -5061,7 +5079,7 @@ const layers = [
       ],
       'text-field': ['coalesce', ['get', 'name'], ['get', 'ref'], ''],
       'text-font': font.bold,
-      'text-size': 11,
+      'text-size': 12.5,
     }
   },
 
@@ -5095,7 +5113,7 @@ const layers = [
       ],
       'text-field': '{name}',
       'text-font': font.bold,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 6,
       'text-max-width': 5,
     },
@@ -5150,11 +5168,11 @@ const layers = [
         stationName,
       ],
       'text-font': stationFont,
-      'text-size': 10.5,
+      'text-size': stationTextSize,
       'text-padding': 8,
       'text-max-width': 8,
       'text-optional': true,
-      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+      'text-variable-anchor-offset': stationLabelOffset,
     },
   },
   {
@@ -5203,11 +5221,11 @@ const layers = [
         stationName,
       ],
       'text-font': stationFont,
-      'text-size': 11,
+      'text-size': stationTextSize,
       'text-padding': 6,
       'text-max-width': 8,
       'text-optional': true,
-      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+      'text-variable-anchor-offset': stationLabelOffset,
     },
   },
   {
@@ -5311,12 +5329,9 @@ const layers = [
           },
         ],
       ],
-      'text-font': ['case',
-        ['in', ['get', 'state'], ['literal', ['construction', 'proposed']]], ['literal', font.italic],
-        ['literal', font.bold],
-      ],
+      'text-font': stationFont,
       'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
-      'text-size': 11,
+      'text-size': stationTextSize,
       'text-padding': 10,
       'text-max-width': 8,
     },
@@ -5445,12 +5460,9 @@ const layers = [
           '',
         ],
       ],
-      'text-font': ['case',
-        ['in', ['get', 'state'], ['literal', ['construction', 'proposed']]], ['literal', font.italic],
-        ['literal', font.bold],
-      ],
-      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
-      'text-size': 11,
+      'text-font': stationFont,
+      'text-variable-anchor-offset': stationLabelOffset,
+      'text-size': 12.5,
       'text-padding': 10,
       'text-max-width': 8,
     },
@@ -5480,7 +5492,7 @@ const layers = [
       ],
       'text-field': ['get', 'name'],
       'text-font': font.bold,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 10,
       'text-max-width': 8,
       'text-optional': true,
@@ -5553,11 +5565,11 @@ const layers = [
       'icon-overlap': 'always',
       'text-field': '{name}',
       'text-font': font.bold,
-      'text-size': 11,
+      'text-size': 12.5,
       'text-padding': 10,
       'text-max-width': 5,
       'text-optional': true,
-      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+      'text-variable-anchor-offset': stationLabelOffset,
     },
   },
 
@@ -5576,6 +5588,30 @@ const makeStyle = () => ({
   center: [12.55, 51.14], // default
   zoom: 3.75, // default
   ['font-faces']: {
+    "Barlow-Semi-Condensed-Regular": [
+      {
+        "url": "/font/BarlowSemiCondensed-Regular.woff2",
+        "unicode-range": barlowUnicodeRange,
+      }
+    ],
+    "Barlow-Semi-Condensed-Medium": [
+      {
+        "url": "/font/BarlowSemiCondensed-Medium.woff2",
+        "unicode-range": barlowUnicodeRange,
+      }
+    ],
+    "Barlow-Semi-Condensed-SemiBold": [
+      {
+        "url": "/font/BarlowSemiCondensed-SemiBold.woff2",
+        "unicode-range": barlowUnicodeRange,
+      }
+    ],
+    "Barlow-Semi-Condensed-MediumItalic": [
+      {
+        "url": "/font/BarlowSemiCondensed-MediumItalic.woff2",
+        "unicode-range": barlowUnicodeRange,
+      }
+    ],
     "Noto-Sans-Regular": [
       {
         "url": "/font/NotoSans-Regular.ttf",
