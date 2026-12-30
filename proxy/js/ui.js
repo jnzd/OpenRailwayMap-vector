@@ -4532,6 +4532,34 @@ const referenceDescriptions = {
 };
 let popupDetailsOpen = false;
 
+// Domain and last part of an address, the complete address is rarely readable
+function shortenUrl(url) {
+  const {host, pathname} = new URL(url);
+  const parts = pathname.split('/').filter(it => it);
+  const lastPart = parts.at(-1);
+  return [
+    host.replace(/^www\./, ''),
+    ...(parts.length > 1 ? ['…'] : []),
+    ...(lastPart ? [lastPart.length > 40 ? `${lastPart.slice(0, 39)}…` : lastPart] : []),
+  ].join('/');
+}
+
+function appendTextWithLinks(element, text) {
+  // Punctuation after an address belongs to the sentence
+  text.split(/(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/).forEach(part => {
+    if (/^https?:\/\//.test(part) && URL.canParse(part)) {
+      const link = createDomElement('a', undefined, element);
+      link.href = part;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.title = part;
+      link.innerText = shortenUrl(part);
+    } else if (part) {
+      element.append(part);
+    }
+  });
+}
+
 function describeOperation({operator, network}) {
   const names = value => [value].flat().filter(it => it).join(', ');
   return [
@@ -5121,7 +5149,7 @@ function popupContent(feature, abortController, switcherOptions) {
                     popupValueKey.innerText = `${key} `;
                   }
                   const popupValueBody = createDomElement('span', undefined, popupParagraph);
-                  popupValueBody.innerText = value;
+                  appendTextWithLinks(popupValueBody, String(value));
                 }
               });
             });

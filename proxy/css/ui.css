@@ -1261,7 +1261,6 @@ body {
   border-radius: var(--orm-radius-sm);
   background: var(--bs-warning-bg-subtle);
   color: var(--bs-warning-text-emphasis);
-  border: 1px solid var(--bs-warning-border-subtle);
 }
 
 .maplibregl-popup-content .popup-state-badge.state-disused,
@@ -1269,7 +1268,6 @@ body {
 .maplibregl-popup-content .popup-state-badge.state-razed {
   background: var(--bs-secondary-bg);
   color: var(--bs-secondary-color);
-  border-color: var(--orm-border);
 }
 
 .maplibregl-popup-content .popup-feature-switcher {
@@ -1338,7 +1336,9 @@ body {
 .maplibregl-popup-content .popup-scroll-body {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  /* Sideways swipes turn the page, so nothing may scroll sideways */
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   padding: 12px 12px 14px;
