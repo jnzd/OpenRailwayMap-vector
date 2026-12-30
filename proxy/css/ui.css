@@ -329,42 +329,6 @@ body {
   font-family: var(--bs-font-monospace);
 }
 
-.orm-kbd {
-  font-family: var(--bs-font-monospace);
-  font-size: 0.72rem;
-  padding: 0.1rem 0.4rem;
-  border-radius: 5px;
-  background: var(--bs-tertiary-bg);
-  color: var(--bs-secondary-color);
-  border: 1px solid var(--orm-border);
-}
-
-.orm-segmented-tabs {
-  display: inline-flex;
-  gap: 0.25rem;
-  padding: 0.2rem;
-  background: var(--bs-tertiary-bg);
-  border-radius: var(--orm-radius-sm);
-}
-
-.orm-segmented-tabs .nav-link {
-  border-radius: calc(var(--orm-radius-sm) - 2px);
-  padding: 0.35rem 0.85rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--bs-body-color);
-  transition: background-color var(--orm-transition), color var(--orm-transition);
-}
-
-.orm-segmented-tabs .nav-link.active {
-  background-color: var(--orm-accent);
-  color: #fff;
-}
-
-[data-bs-theme="dark"] .orm-segmented-tabs .nav-link.active {
-  color: #0b1610;
-}
-
 /* Floating Search Card (Top-Left) */
 .maplibregl-ctrl-group.maplibregl-ctrl-group-search {
   display: flex;
@@ -1737,6 +1701,8 @@ body {
 }
 
 .orm-attrib-caption-btn {
+  max-width: 50vw;
+  text-align: right;
   padding: 1px 6px;
   border: 0;
   border-radius: 4px;
@@ -1752,8 +1718,6 @@ body {
 }
 
 /* Text-labeled Map Controls */
-.maplibregl-ctrl-group button.maplibregl-ctrl-search,
-.maplibregl-ctrl-group button.maplibregl-ctrl-search-hide,
 .maplibregl-ctrl-group button.maplibregl-ctrl-route,
 .maplibregl-ctrl-group button.maplibregl-ctrl-legend {
   padding: 0 10px;
@@ -1802,8 +1766,6 @@ body {
 }
 
 /* Unified Control Icons */
-.maplibregl-ctrl-group button.maplibregl-ctrl-search .maplibregl-ctrl-icon,
-.maplibregl-ctrl-group button.maplibregl-ctrl-search-hide .maplibregl-ctrl-icon,
 .maplibregl-ctrl-group button.maplibregl-ctrl-route .maplibregl-ctrl-icon,
 .maplibregl-ctrl-group button.maplibregl-ctrl-legend .maplibregl-ctrl-icon,
 .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon,
@@ -1814,8 +1776,7 @@ body {
 .maplibregl-ctrl-group button.maplibregl-ctrl-shrink .maplibregl-ctrl-icon,
 .maplibregl-ctrl-group button.maplibregl-ctrl-configuration .maplibregl-ctrl-icon,
 .maplibregl-ctrl-group.maplibregl-ctrl-date button .maplibregl-ctrl-icon,
-.maplibregl-ctrl-group.maplibregl-ctrl-date-trigger button .maplibregl-ctrl-icon,
-.maplibregl-ctrl-group button.maplibregl-ctrl-style-toggle .maplibregl-ctrl-icon {
+.maplibregl-ctrl-group.maplibregl-ctrl-date-trigger button .maplibregl-ctrl-icon {
   background-image: none;
   background-color: var(--bs-body-color);
   mask-size: contain;
@@ -1826,13 +1787,6 @@ body {
   margin: auto;
 }
 
-.maplibregl-ctrl-group button.maplibregl-ctrl-search .maplibregl-ctrl-icon {
-  mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M15.5 15.5L21 21M17 10.5C17 14.0899 14.0899 17 10.5 17C6.91015 17 4 14.0899 4 10.5C4 6.91015 6.91015 4 10.5 4C14.0899 4 17 6.91015 17 10.5Z' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  width: 1.15rem;
-  height: 1.15rem;
-}
-
-.maplibregl-ctrl-group button.maplibregl-ctrl-search-hide .maplibregl-ctrl-icon,
 .maplibregl-ctrl-group button.maplibregl-ctrl-route .maplibregl-ctrl-icon {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M18 6L6 18M6 6l12 12' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   width: 1rem;
@@ -1901,12 +1855,6 @@ body {
   background-color: var(--bs-body-color);
 }
 
-.maplibregl-ctrl-group button.maplibregl-ctrl-style-toggle .maplibregl-ctrl-icon {
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2.156 2.257'%3E%3Cpath d='m.098.687.94.466a.09.09 0 0 0 .08 0l.94-.466a.09.09 0 0 0 0-.161l-.94-.467a.09.09 0 0 0-.08 0l-.94.467a.09.09 0 0 0 0 .16zm.98-.446.738.365-.738.366L.341.606Z'/%3E%3Cpath d='m1.979.885-.9.446L.177.885a.09.09 0 0 0-.08.161l.94.466a.09.09 0 0 0 .08 0l.94-.466a.09.09 0 0 0-.08-.161z'/%3E%3Cpath d='m1.979 1.227-.9.447-.901-.447a.09.09 0 0 0-.08.162l.94.466a.09.09 0 0 0 .08 0l.94-.466a.09.09 0 1 0-.08-.162z'/%3E%3Cpath d='m1.979 1.57-.9.446-.901-.446a.09.09 0 0 0-.08.161l.94.466a.09.09 0 0 0 .08 0l.94-.466a.09.09 0 1 0-.08-.161Z'/%3E%3C/svg%3E");
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
 .maplibregl-ctrl-group.maplibregl-ctrl-date button .maplibregl-ctrl-icon.active,
 .maplibregl-ctrl-group.maplibregl-ctrl-date-trigger button .maplibregl-ctrl-icon.active {
   background-color: var(--orm-accent);
@@ -1914,7 +1862,6 @@ body {
 
 /* Style Preset Pill + Unified Layers Composer */
 #map-container .maplibregl-ctrl-group.maplibregl-ctrl-group-style {
-  --color-style: var(--orm-accent-rgb);
   --color-preset: var(--orm-preset-rgb);
 
   position: relative;

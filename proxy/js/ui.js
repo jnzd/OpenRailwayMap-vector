@@ -31,6 +31,8 @@ const backgroundMapContainer = document.getElementById('background-map');
 const newsContent = document.getElementById('news-content');
 const drawerSettingsFooter = document.getElementById('drawer-settings-footer');
 const aboutDataFreshness = document.getElementById('about-data-freshness');
+const aboutBackgroundCredit = document.getElementById('about-background-credit');
+const aboutBackgroundCreditLink = document.getElementById('about-background-credit-link');
 const themeColorMeta = document.getElementById('theme-color-meta');
 const uiToast = document.getElementById('ui-toast');
 const mapContainer = document.getElementById('map-container');
@@ -44,26 +46,26 @@ function syncSheetBackdrop() {
     return;
   }
   const hasMobileOverlay = isMobileViewport() && Boolean(
-    (typeof legendControl !== 'undefined' && legendControl.isLegendShown()) ||
-    (typeof styleControl !== 'undefined' && styleControl.isAnyMenuOpen()) ||
-    (typeof searchControl !== 'undefined' && searchControl.isExpanded()) ||
-    (typeof dateControl !== 'undefined' && dateControl.isExpanded())
+    legendControl.isLegendShown() ||
+    styleControl.isAnyMenuOpen() ||
+    searchControl.isExpanded() ||
+    dateControl.isExpanded()
   );
   ormSheetBackdrop.classList.toggle('show', hasMobileOverlay);
   ormSheetBackdrop.setAttribute('aria-hidden', String(!hasMobileOverlay));
 }
 
 function closeAllOverlays(except = null) {
-  if (except !== 'search' && typeof searchControl !== 'undefined') {
+  if (except !== 'search') {
     searchControl.collapse();
   }
-  if (except !== 'style' && typeof styleControl !== 'undefined') {
+  if (except !== 'style') {
     styleControl.closeAllMenus();
   }
-  if (except !== 'legend' && typeof legendControl !== 'undefined') {
+  if (except !== 'legend') {
     legendControl.hideLegend();
   }
-  if (except !== 'timeline' && typeof dateControl !== 'undefined') {
+  if (except !== 'timeline') {
     dateControl.collapse();
   }
   syncSheetBackdrop();
@@ -74,9 +76,7 @@ if (ormSheetBackdrop) {
 }
 
 window.addEventListener('resize', () => {
-  if (typeof styleControl !== 'undefined') {
-    styleControl.repositionOpenMenu();
-  }
+  styleControl.repositionOpenMenu();
   syncSheetBackdrop();
 });
 
@@ -367,16 +367,9 @@ function searchForMilestones(ref, position) {
     });
 }
 
-function hideSearchResults() {
-  searchControl.clearResults();
-}
-
+// Called from links in news.html
 function showSearch() {
   searchControl.focusSearch();
-}
-
-function hideSearch() {
-  searchControl.collapse();
 }
 
 function viewSearchResultsOnMap(bounds) {
@@ -388,6 +381,7 @@ function viewSearchResultsOnMap(bounds) {
   });
 }
 
+// All presets are based on OpenStreetMap data, which is always credited
 const backgroundPresets = {
   osm: {
     type: 'raster',
@@ -396,21 +390,39 @@ const backgroundPresets = {
   'carto-light': {
     type: 'raster',
     url: 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+    attribution: { text: '© CARTO', url: 'https://carto.com/attributions' },
   },
   'carto-dark': {
     type: 'raster',
     url: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+    attribution: { text: '© CARTO', url: 'https://carto.com/attributions' },
   },
   opentopomap: {
     type: 'raster',
     url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
+    attribution: { text: 'SRTM, © OpenTopoMap (CC-BY-SA)', url: 'https://opentopomap.org/about' },
   },
 };
 
-function syncBackgroundPresetSelect(type, url) {
-  const match = Object.entries(backgroundPresets)
+function findBackgroundPreset(type, url) {
+  return Object.entries(backgroundPresets)
     .find(([_, preset]) => preset.type === type && preset.url === url);
-  backgroundPresetSelect.value = match ? match[0] : 'custom';
+}
+
+function syncBackgroundPresetSelect(type, url) {
+  backgroundPresetSelect.value = findBackgroundPreset(type, url)?.[0] ?? 'custom';
+}
+
+function updateBackgroundAttribution() {
+  const attribution = findBackgroundPreset(
+    configuration.backgroundType ?? defaultConfiguration.backgroundType,
+    configuration.backgroundUrl ?? defaultConfiguration.backgroundUrl,
+  )?.[1].attribution;
+
+  attributionCaptionControl.setBackgroundAttribution(attribution?.text);
+  aboutBackgroundCredit.classList.toggle('d-none', !attribution);
+  aboutBackgroundCreditLink.innerText = attribution?.text ?? '';
+  aboutBackgroundCreditLink.href = attribution?.url ?? '';
 }
 
 function syncConfigurationControls() {
@@ -599,6 +611,7 @@ function resetConfiguration() {
   onHistoricalInfrastructureChange(defaultConfiguration.historicalInfrastructure);
   onDiagnosticsChange(defaultConfiguration.diagnostics);
   automaticLocalization();
+  legendControl.syncConfiguration();
   showToast('Settings reset to defaults');
 }
 
@@ -672,10 +685,6 @@ function loadNewsContent() {
       alert.innerText = 'Failed to load news. Please try again later.';
       console.error('Error loading news', error);
     });
-}
-
-function showNews() {
-  showConfiguration('news');
 }
 
 // Called from links in news.html
@@ -1422,6 +1431,7 @@ function buildBackgroundMapStyle() {
 
 function updateBackgroundMapStyle() {
   backgroundMap.setStyle(buildBackgroundMapStyle());
+  updateBackgroundAttribution();
 }
 
 function onBackgroundSaturationInput(rawValue) {
@@ -1512,9 +1522,7 @@ function customLocalization(language) {
 function onDiagnosticsChange(diagnostics) {
   updateConfiguration('diagnostics', diagnostics);
 
-  if (map.loaded()) {
-    map.setGlobalStateProperty('diagnostics', diagnostics);
-  }
+  updateGlobalMapState({ diagnostics });
 }
 
 function configuredLanguage() {
@@ -1551,9 +1559,7 @@ function updateTheme() {
 
   updateBackgroundMapContainer();
 
-  if (map.loaded()) {
-    map.setGlobalStateProperty('theme', resolvedTheme);
-  }
+  updateGlobalMapState({ theme: resolvedTheme });
 
   legendControl.updateLegend();
 }
@@ -2030,10 +2036,10 @@ function onStyleChange() {
 }
 
 const onDateChange = () => {
-  if (map.isStyleLoaded()) {
-    map.setGlobalStateProperty('date', selectedDate === 'all' ? defaultDate : selectedDate);
-    map.setGlobalStateProperty('allDates', selectedDate === 'all');
-  }
+  updateGlobalMapState({
+    date: selectedDate === 'all' ? defaultDate : selectedDate,
+    allDates: selectedDate === 'all',
+  });
 
   onPageParametersChange();
 }
@@ -2997,9 +3003,11 @@ class SearchControl {
         this.debounceTimer = setTimeout(() => {
           searchForFacilities(this.scope, value, configuredLanguage());
         }, 300);
-      } else if (value.trim().length === 0) {
+      } else {
         this.clearResults(false);
-        this._renderRecentSearches();
+        if (!value.trim()) {
+          this._renderRecentSearches();
+        }
       }
     };
 
@@ -3158,6 +3166,8 @@ class SearchControl {
   }
 
   collapse() {
+    // Starting a pending search would expand the panel again
+    clearTimeout(this.debounceTimer);
     this._container.classList.remove('expanded');
     if (mapContainer) {
       mapContainer.classList.remove('orm-search-open');
@@ -3190,8 +3200,8 @@ class SearchControl {
     label.innerText = 'Searching…';
   }
 
+  // The panel is already expanded by `showLoading`, do not reopen it if it was closed in the meantime
   showError(message) {
-    this.expand();
     this._resultsArea.replaceChildren();
     const alert = createDomElement('div', 'alert alert-danger py-2 px-3 mb-0 small', this._resultsArea);
     alert.setAttribute('role', 'alert');
@@ -3247,7 +3257,6 @@ class SearchControl {
   }
 
   renderResults(results) {
-    this.expand();
     this.registerLastSearchResults(results);
     this._resultsArea.replaceChildren();
 
@@ -3340,6 +3349,9 @@ class SearchControl {
   }
 
   clearResults(shouldCollapse = false) {
+    // A pending search must not bring the results back
+    clearTimeout(this.debounceTimer);
+    activeSearchAbortController?.abort();
     this.registerLastSearchResults([]);
     this._resultsArea.replaceChildren();
     if (shouldCollapse) {
@@ -3381,7 +3393,6 @@ class SearchControl {
 class RouteControl {
   constructor() {
     this.activeRouteId = null;
-    this.activeRouteLabel = null;
   }
 
   onAdd(map) {
@@ -3407,7 +3418,6 @@ class RouteControl {
     if (routeSource && routeStopsSource) {
       if (routeId) {
         this.activeRouteId = routeId;
-        this.activeRouteLabel = routeLabel || null;
         routeSource.setData(`${location.origin}/api/route/${routeId}`);
         routeStopsSource.setData(`${location.origin}/api/route/stops/${routeId}`);
 
@@ -3417,7 +3427,6 @@ class RouteControl {
         this._container.classList.remove('d-none');
       } else {
         this.activeRouteId = null;
-        this.activeRouteLabel = null;
         routeSource.setData(emptyGeoJsonData);
         routeStopsSource.setData(emptyGeoJsonData);
 
@@ -3474,14 +3483,18 @@ class AttributionCaptionControl {
     this._map = map;
     this._container = createDomElement('div', 'maplibregl-ctrl orm-attrib-caption');
 
-    const btn = createDomElement('button', 'orm-attrib-caption-btn', this._container);
-    btn.type = 'button';
-    btn.innerText = '© OpenStreetMap';
-    btn.title = 'About OpenRailwayMap & data credits';
-    btn.setAttribute('aria-label', 'About OpenRailwayMap and data credits');
-    btn.onclick = () => showAbout();
+    this._button = createDomElement('button', 'orm-attrib-caption-btn', this._container);
+    this._button.type = 'button';
+    this._button.title = 'About OpenRailwayMap & data credits';
+    this._button.onclick = () => showAbout();
 
     return this._container;
+  }
+
+  setBackgroundAttribution(attribution) {
+    const credits = ['© OpenStreetMap', attribution].filter(Boolean).join(', ');
+    this._button.innerText = credits;
+    this._button.setAttribute('aria-label', `${credits}. About OpenRailwayMap and data credits`);
   }
 
   onRemove() {
@@ -3622,6 +3635,8 @@ class LegendControl {
     const isCountryMode = this.options.initialLegendConfiguration === 'country';
     this.legendCountrySelection.disabled = !isCountryMode;
     this.legendCountrySelection.classList.toggle('d-none', !isCountryMode);
+
+    this.legendContentControls = [legendAllControl, legendInViewControl, legendCountryControl];
 
     legendAllControl.onchange = () => {
       this.legendCountrySelection.value = null;
@@ -3799,6 +3814,15 @@ class LegendControl {
     } else {
       this.showLegend();
     }
+  }
+
+  // The country selection is updated together with the legend
+  syncConfiguration() {
+    const legendConfiguration = configuration.legendConfiguration ?? defaultConfiguration.legendConfiguration;
+    this.legendContentControls.forEach(control => {
+      control.checked = control.value === legendConfiguration;
+    });
+    this.updateLegend();
   }
 
   updateLegend() {
@@ -4275,7 +4299,9 @@ const routeControl = new RouteControl()
 map.addControl(routeControl, 'top-left');
 
 // Bottom-right compact cluster (MapLibre prepends bottom-* controls, so add bottom-to-top)
-map.addControl(new AttributionCaptionControl(), 'bottom-right');
+const attributionCaptionControl = new AttributionCaptionControl();
+map.addControl(attributionCaptionControl, 'bottom-right');
+updateBackgroundAttribution();
 map.addControl(new maplibregl.ScaleControl({
   maxWidth: 120,
   unit: 'metric',
@@ -5127,14 +5153,11 @@ map.setMissingStyleImageResolver(async ids => await generateImage([map, legendCo
 // Keep low-zoom track underlay visible across the z=7 source boundary until high-zoom tiles finish loading
 let lowZoomTracksVisible = initialZoom < 7;
 function syncLowZoomTrackHandoff(allowHide = false) {
-  if (!map.isStyleLoaded()) {
-    return;
-  }
   const z = map.getZoom();
   let wantLow = lowZoomTracksVisible;
   if (z < 7) {
     wantLow = true;
-  } else if (allowHide && lowZoomTracksVisible && map.getSource('high') && map.isSourceLoaded('high')) {
+  } else if (allowHide && lowZoomTracksVisible && map.isStyleLoaded() && map.getSource('high') && map.isSourceLoaded('high')) {
     wantLow = false;
   }
   if (wantLow !== lowZoomTracksVisible) {
@@ -5218,15 +5241,12 @@ map.on('idle', () => syncLowZoomTrackHandoff(true));
 })();
 
 function updateGlobalMapState(changes) {
-  if (map.isStyleLoaded()) {
+  // Not `map.isStyleLoaded()`, which is also false while tiles are loading
+  if (map.style?._loaded) {
     map.style._setGlobalStateValues(changes);
     map._update(true);
   } else {
-    // Once the style is marked as ready, a `data` event is triggered
-    map.once('data', () => {
-      map.style._setGlobalStateValues(changes);
-      map._update(true);
-    });
+    map.once('style.load', () => updateGlobalMapState(changes));
   }
 }
 
@@ -5557,7 +5577,10 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
   const contentResizeObserver = new ResizeObserver(ensurePopupInView);
   contentResizeObserver.observe(content);
 
-  popup.on('close', () => {
+  openedPopup.on('close', () => {
+    if (popup === openedPopup) {
+      popup = null;
+    }
     if (panRafId !== null) {
       cancelAnimationFrame(panRafId);
       panRafId = null;
