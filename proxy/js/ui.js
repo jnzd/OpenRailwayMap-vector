@@ -4728,7 +4728,7 @@ function popupContent(feature, abortController, switcherOptions) {
     prevBtn.innerText = '‹';
     prevBtn.title = 'Previous overlapping feature';
     prevBtn.setAttribute('aria-label', 'Previous overlapping feature');
-    prevBtn.onclick = () => switcherOptions.onSelect((switcherOptions.index - 1 + switcherOptions.total) % switcherOptions.total);
+    prevBtn.onclick = () => switcherOptions.onTurn(-1);
 
     const counter = createDomElement('span', 'popup-switcher-count', switcher);
     counter.innerText = `${switcherOptions.index + 1}/${switcherOptions.total}`;
@@ -4739,7 +4739,7 @@ function popupContent(feature, abortController, switcherOptions) {
     nextBtn.innerText = '›';
     nextBtn.title = 'Next overlapping feature';
     nextBtn.setAttribute('aria-label', 'Next overlapping feature');
-    nextBtn.onclick = () => switcherOptions.onSelect((switcherOptions.index + 1) % switcherOptions.total);
+    nextBtn.onclick = () => switcherOptions.onTurn(1);
 
     return switcher;
   };
@@ -5635,7 +5635,117 @@ function overlappingTracks(track, lngLat) {
   return zoom - map.getZoom() > 0.25 ? {count: distances.length + 1, zoom} : null;
 }
 
-function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
+// Shows the next (1) or previous (-1) page of the open popup, null if it has a single page
+let turnPopupPage = null;
+
+// Swipe sideways on a touch pad, or scroll sideways with a mouse, to turn the page of a popup.
+// The state outlives the popup, because every page is a new popup.
+(() => {
+  const turnDistance = 50;
+  const gesturePause = 150;
+  let lastTime = -Infinity;
+  let lastSpeed = 0;
+  let travel = 0;
+  let turnedAt = null;
+  let turnPosition = null;
+
+  map.getContainer().addEventListener('wheel', event => {
+    // Pinch gestures are reported with the control key
+    if (event.ctrlKey) {
+      return;
+    }
+    const unit = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 16;
+    // Browsers merge scroll events when they are busy, so the distance of one event says little about the speed
+    const elapsed = event.timeStamp - lastTime;
+    const speed = Math.abs(event.deltaX) * unit / Math.max(elapsed, 8);
+    const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+
+    const startsAgain = elapsed > gesturePause
+      // Another swipe while the previous one is still coasting
+      || (turnedAt !== null && event.timeStamp - turnedAt > 300 && speed > 0.8 && speed > lastSpeed * 2);
+    lastTime = event.timeStamp;
+    lastSpeed = startsAgain ? speed : (lastSpeed + speed) / 2;
+    if (startsAgain) {
+      travel = 0;
+      turnedAt = null;
+    }
+
+    // One swipe turns one page. The rest of it must not reach the map, the new popup can be in another place.
+    if (turnedAt !== null && Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    // The next page can open away from the pointer, keep turning pages until the pointer moves
+    const unmoved = popup && turnPosition
+      && Math.hypot(event.clientX - turnPosition.x, event.clientY - turnPosition.y) < 4;
+    if (!sideways || !(unmoved || event.target.closest?.('.maplibregl-popup'))) {
+      return;
+    }
+    // Browsers go back in the history on a sideways swipe
+    event.preventDefault();
+    travel += event.deltaX * unit;
+    if (turnPopupPage && Math.abs(travel) >= turnDistance) {
+      turnedAt = event.timeStamp;
+      turnPosition = {x: event.clientX, y: event.clientY};
+      turnPopupPage(Math.sign(travel));
+    }
+  }, { passive: false, capture: true });
+})();
+
+// Drag a popup sideways on a touch screen to turn its page
+function enablePopupSwipe(element, card) {
+  const dragStart = 8;
+  let start = null;
+  let dragging = false;
+
+  const stop = () => {
+    start = null;
+    dragging = false;
+    card.classList.remove('dragging');
+    card.style.removeProperty('transform');
+  };
+
+  element.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse') {
+      return;
+    }
+    stop();
+    if (event.isPrimary) {
+      start = {x: event.clientX, y: event.clientY, time: event.timeStamp};
+    }
+  });
+  element.addEventListener('pointermove', event => {
+    if (!start || !event.isPrimary) {
+      return;
+    }
+    const dx = event.clientX - start.x;
+    if (!dragging && Math.abs(dx) > dragStart && Math.abs(dx) > Math.abs(event.clientY - start.y)) {
+      dragging = true;
+      card.classList.add('dragging');
+    }
+    if (dragging) {
+      card.style.transform = `translateX(${dx}px)`;
+    }
+  });
+  element.addEventListener('pointerup', event => {
+    if (!start || !event.isPrimary) {
+      return;
+    }
+    const dx = event.clientX - start.x;
+    const speed = Math.abs(dx) / Math.max(event.timeStamp - start.time, 1);
+    const turn = dragging && (Math.abs(dx) > 70 || (Math.abs(dx) > 25 && speed > 0.3));
+    stop();
+    if (turn) {
+      turnPopupPage?.(dx < 0 ? 1 : -1);
+    }
+  });
+  // The browser takes over for vertical scrolling
+  element.addEventListener('pointercancel', stop);
+}
+
+function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat, turnDirection = 0) {
   const feature = clickedFeatures[selectedIndex];
   if (!feature) {
     return;
@@ -5666,6 +5776,9 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
 
   const overlapping = isRailwayTrack(feature) ? overlappingTracks(feature, clickLngLat) : null;
   const abortController = new AbortController();
+  const pageCount = clickedFeatures.length;
+  const turnPage = direction =>
+    openFeaturePopup(clickedFeatures, (selectedIndex + direction + pageCount) % pageCount, clickLngLat, direction);
   const content = popupContent(feature, abortController, {
     trackSegment: isRailwayTrack(feature) ? closestScreenPoint(feature, map.project(clickLngLat))?.segment : null,
     overlapping: overlapping && {
@@ -5681,8 +5794,8 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
       },
     },
     index: selectedIndex,
-    total: clickedFeatures.length,
-    onSelect: nextIndex => openFeaturePopup(clickedFeatures, nextIndex, clickLngLat),
+    total: pageCount,
+    onTurn: turnPage,
   });
   if (!content) {
     return;
@@ -5697,6 +5810,13 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
     .setDOMContent(content)
     .addTo(map);
   popup = openedPopup;
+  if (pageCount > 1) {
+    turnPopupPage = turnPage;
+    enablePopupSwipe(openedPopup.getElement(), content);
+  }
+  if (turnDirection !== 0) {
+    content.classList.add(turnDirection > 0 ? 'from-next' : 'from-previous');
+  }
   selectTrack(isRailwayTrack(feature) ? feature : null);
 
   // Keep the popup fully inside the visible viewport as async content & images load
@@ -5753,6 +5873,7 @@ function openFeaturePopup(clickedFeatures, selectedIndex, clickLngLat) {
   openedPopup.on('close', () => {
     if (popup === openedPopup) {
       popup = null;
+      turnPopupPage = null;
     }
     if (panRafId !== null) {
       cancelAnimationFrame(panRafId);

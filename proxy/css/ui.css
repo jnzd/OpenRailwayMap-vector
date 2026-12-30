@@ -1140,6 +1140,35 @@ body {
   flex-direction: column;
   max-height: inherit;
   min-height: 0;
+  transition: transform var(--orm-transition);
+}
+
+/* Sideways swipes turn the page, see enablePopupSwipe */
+.maplibregl-popup-content,
+.maplibregl-popup-content * {
+  touch-action: pan-y pinch-zoom;
+}
+
+.maplibregl-popup-content .popup-card.dragging {
+  transition: none;
+  user-select: none;
+}
+
+.maplibregl-popup-content .popup-card.from-next,
+.maplibregl-popup-content .popup-card.from-previous {
+  --popup-page-offset: 48px;
+  animation: popup-page-in 180ms ease-out;
+}
+
+.maplibregl-popup-content .popup-card.from-previous {
+  --popup-page-offset: -48px;
+}
+
+@keyframes popup-page-in {
+  from {
+    transform: translateX(var(--popup-page-offset));
+    opacity: 0.4;
+  }
 }
 
 .maplibregl-popup-close-button {
